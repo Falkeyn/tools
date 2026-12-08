@@ -1,0 +1,14 @@
+# Rohdaten und Umfrage-Exporte (öffentliches Repository – niemals committen)
+*.csv
+*.tsv
+*.xlsx
+*.xls
+*.ods
+*.sav
+*.parquet
+
+# System- und Editor-Dateien
+.DS_Store
+Thumbs.db
+*.swp
+*~

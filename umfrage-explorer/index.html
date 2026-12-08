@@ -1,0 +1,2381 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Umfrage-Explorer – Lamapoll-Rohdaten auswerten</title>
+<style>
+:root{
+  color-scheme: light;
+  --surface-1:#ffffff; --plane:#f9f9f9; --surface-2:#f4f4f4;
+  --text-1:#191919; --text-2:#666666; --text-3:#8a8a8a;
+  --grid:#e7e7e7; --axis:#c2c2c2; --border:rgba(11,11,11,0.10);
+  --c-frage:#257de0; --c-frage-soft:#cce3fd;
+  --c-attr:#f47230;  --c-attr-soft:#fde3d3;
+  --c-meta:#00b894;  --c-meta-soft:#cdf0e7;
+  --ghost:#e7e7e7; --ghost-2:#dcdcdc; --neg:#dc3c3d;
+  --radius:10px;
+  --fs: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  color-scheme: dark;
+  --surface-1:#191919; --plane:#0b0b0b; --surface-2:#222222;
+  --text-1:#efefef; --text-2:#9c9c9c; --text-3:#7a7a7a;
+  --grid:#303030; --axis:#474747; --border:rgba(255,255,255,0.10);
+  --c-frage:#338ced; --c-frage-soft:#1c4a7a;
+  --c-attr:#e76624;  --c-attr-soft:#5e3016;
+  --c-meta:#00a888;  --c-meta-soft:#0d4a3e;
+  --ghost:#303030; --ghost-2:#3d3d3d; --neg:#eb6263;
+}}
+:root[data-theme="dark"]{
+  color-scheme: dark;
+  --surface-1:#191919; --plane:#0b0b0b; --surface-2:#222222;
+  --text-1:#efefef; --text-2:#9c9c9c; --text-3:#7a7a7a;
+  --grid:#303030; --axis:#474747; --border:rgba(255,255,255,0.10);
+  --c-frage:#338ced; --c-frage-soft:#1c4a7a;
+  --c-attr:#e76624;  --c-attr-soft:#5e3016;
+  --c-meta:#00a888;  --c-meta-soft:#0d4a3e;
+  --ghost:#303030; --ghost-2:#3d3d3d; --neg:#eb6263;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:var(--plane); color:var(--text-1); font-family:var(--fs); font-size:14px; line-height:1.45; -webkit-font-smoothing:antialiased}
+.wrap{max-width:1240px; margin:0 auto; padding:18px 16px 70px}
+h1{font-size:20px; margin:0; letter-spacing:-0.01em; line-height:1.25}
+.apphead{padding:2px 0 2px}
+.apphead .hrow{display:flex; align-items:center; gap:14px; flex-wrap:wrap; min-height:30px}
+.apphead .hctl{margin-left:auto; display:flex; align-items:center; gap:8px; flex-wrap:wrap}
+.metaline{margin:4px 0 0; font-size:12px; line-height:1.5; color:var(--text-2)}
+.metaline b{color:var(--text-1); font-weight:600}
+.metaline .sep{color:var(--text-3); margin:0 6px}
+.sub{color:var(--text-2); font-size:13px; max-width:78ch; margin:0}
+.pill{display:inline-block; font-size:11px; padding:2px 7px; border-radius:999px; background:var(--surface-2); color:var(--text-2); border:1px solid var(--border); margin-left:6px; vertical-align:2px}
+.btn{font-family:inherit; font-size:12px; padding:5px 11px; border-radius:999px; border:1px solid var(--border); background:var(--surface-1); color:var(--text-1); cursor:pointer; white-space:nowrap}
+.btn:hover{background:var(--surface-2)}
+.btn[aria-pressed="true"]{background:var(--c-frage); color:#fff; border-color:transparent}
+.btn.primary{background:var(--c-frage); color:#fff; border-color:transparent; font-weight:500}
+.btn.primary:hover{filter:brightness(1.08)}
+.spacer{flex:1}
+
+/* ---------- Start / Dropzone ---------- */
+#start{padding:26px 0 0}
+.drop{border:2px dashed var(--axis); border-radius:14px; background:var(--surface-1); padding:34px 24px; text-align:center; transition:.15s}
+.drop.over{border-color:var(--c-frage); background:var(--c-frage-soft)}
+.drop h2{font-size:16px; margin:0 0 6px}
+.drop p{color:var(--text-2); font-size:13px; margin:0 auto 14px; max-width:60ch}
+.drop .row{display:flex; gap:9px; justify-content:center; flex-wrap:wrap}
+.how{display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:12px; margin-top:18px}
+.how div{background:var(--surface-1); border:1px solid var(--border); border-radius:var(--radius); padding:12px 14px; font-size:12.5px; color:var(--text-2)}
+.how b{display:block; color:var(--text-1); font-size:13px; margin-bottom:3px}
+.how .k{display:inline-block; width:9px; height:9px; border-radius:3px; margin-right:6px; vertical-align:0}
+
+/* ---------- tiles ---------- */
+.tiles{display:grid; grid-template-columns:repeat(auto-fit,minmax(145px,1fr)); gap:10px; margin:14px 0}
+.tile{background:var(--surface-1); border:1px solid var(--border); border-radius:var(--radius); padding:11px 13px}
+.tile .k{font-size:10.5px; text-transform:uppercase; letter-spacing:.04em; color:var(--text-2)}
+.tile .v{font-size:24px; font-weight:600; margin-top:1px; letter-spacing:-0.02em}
+.tile .v small{font-size:12px; font-weight:400; color:var(--text-2)}
+.tile .d{font-size:11px; color:var(--text-3)}
+
+/* ---------- filter bar ---------- */
+.fb-head{font-size:11px; color:var(--text-3); text-transform:uppercase; letter-spacing:.05em; font-weight:600; margin:2px 0 5px}
+.filterbar{overflow-anchor:none; position:sticky; top:0; z-index:40; background:var(--plane); padding:1px 0 2px; border-bottom:1px solid var(--border); margin-bottom:12px; transition:box-shadow .15s}
+.filterbar.stuck{box-shadow:0 6px 14px -10px rgba(0,0,0,.4)}
+.fb-row{display:flex; flex-wrap:wrap; gap:6px; align-items:stretch; padding-top:6px; padding-bottom:6px}
+.filterbar.stuck .fb-row{flex-wrap:nowrap; overflow-x:auto; overflow-y:hidden; scrollbar-width:none; -ms-overflow-style:none}
+.filterbar.stuck .fb-row::-webkit-scrollbar{display:none; width:0; height:0}
+
+/* Filter-Bubbles: zweistöckig (Frage / Antwort) */
+.qf{position:relative; flex:none; display:flex}
+.qfbtn{display:inline-flex; align-items:center; gap:7px; font-family:inherit; padding:3px 9px 4px; border-radius:9px;
+  border:1px solid var(--border); background:var(--surface-1); color:var(--text-1); cursor:pointer; text-align:left; max-width:230px}
+.qfbtn:hover{background:var(--surface-2)}
+.qfbtn .txt{display:flex; flex-direction:column; min-width:0; line-height:1.25}
+.qfbtn .t1{font-size:9.5px; text-transform:uppercase; letter-spacing:.03em; color:var(--text-3); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.qfbtn .t2{font-size:12.5px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.qfbtn .t2.off{font-weight:400; color:var(--text-3)}
+.qfbtn .car{font-size:9px; opacity:.45; margin-left:auto}
+.qf.cnt .qfbtn{cursor:default; gap:7px; padding:2px 8px 2px 11px; align-items:center}
+.qf.cnt .qfbtn:hover{background:var(--surface-1)}
+.cntnums{display:inline-flex; align-items:baseline; font-variant-numeric:tabular-nums; line-height:1; font-size:16px}
+.cntnums .cur{color:var(--c-frage); font-weight:700}
+.cntnums .tot{color:var(--text-2); font-weight:400}
+.cntnums .tot.solo{color:var(--text-1); font-weight:400}
+.cntnums .neg{color:var(--neg); font-weight:400; background:none; border:none; padding:0 0 0 4px; margin:0; cursor:pointer;
+  font-family:inherit; font-size:16px; font-variant-numeric:tabular-nums; line-height:1}
+.cntnums .neg:hover{text-decoration:line-through}
+/* Mini-Icons: Filter löschen (×) und Auswahl ausblenden (–) – gleiche Größe */
+.icobtn{position:relative; width:15px; height:15px; flex:none; border-radius:50%; border:1.3px solid currentColor; background:none;
+  cursor:pointer; padding:0; margin-left:auto; opacity:.7; color:inherit; font-size:0; line-height:0}
+.icobtn:hover{opacity:1}
+.icobtn::before,.icobtn::after{content:''; position:absolute; top:50%; left:50%; width:7px; height:1.4px;
+  background:currentColor; border-radius:1px}
+.icobtn.x::before{transform:translate(-50%,-50%) rotate(45deg)}
+.icobtn.x::after{transform:translate(-50%,-50%) rotate(-45deg)}
+.icobtn.minus{color:var(--neg); opacity:.85; margin-left:1px}
+.icobtn.minus::before{transform:translate(-50%,-50%)}
+.icobtn.minus::after{display:none}
+.icobtn.minus:hover{background:var(--neg); color:#fff; border-color:var(--neg)}
+.qfbtn[data-on="1"] .icobtn{border-color:rgba(255,255,255,.75); color:#fff; opacity:.85}
+.qfbtn[data-on="1"] .icobtn:hover{background:rgba(255,255,255,.2); opacity:1}
+.lblnum{font-size:10px; fill:var(--text-3)}
+.flowpct{font-size:10px; fill:var(--text-2); font-variant-numeric:tabular-nums; pointer-events:none}
+.pctbtn{margin-left:auto; font-family:inherit; font-size:11.5px; font-weight:700; min-width:26px; height:22px; padding:0 6px;
+  border-radius:6px; border:1px solid var(--border); background:var(--surface-1); color:var(--text-2); cursor:pointer; line-height:1}
+.pctbtn:hover{background:var(--surface-2)}
+.pctbtn[aria-pressed="true"]{background:var(--c-frage); border-color:transparent; color:#fff}
+.qf[data-kind="frage"] .qfbtn[data-on="1"]{background:var(--c-frage); border-color:transparent; color:#fff}
+.qf[data-kind="attribut"] .qfbtn[data-on="1"]{background:var(--c-attr); border-color:transparent; color:#fff}
+.qf[data-kind="meta"] .qfbtn[data-on="1"]{background:var(--c-meta); border-color:transparent; color:#fff}
+.qfbtn[data-on="1"] .t1{color:rgba(255,255,255,.8)}
+.qfbtn[data-on="1"] .car{opacity:.85}
+.qfpanel{position:fixed; z-index:60; width:300px; max-width:86vw; background:var(--surface-1);
+  border:1px solid var(--border); border-radius:10px; box-shadow:0 10px 28px rgba(0,0,0,.18); padding:10px 11px 9px}
+.qfpanel h4{margin:0 0 1px; font-size:12.5px; font-weight:600}
+.qfpanel .sub2{font-size:11px; color:var(--text-3); margin:0 0 7px; display:flex; gap:8px; align-items:baseline}
+.qfpanel .sub2 button{margin-left:auto; font-family:inherit; font-size:11px; background:none; border:none; color:var(--acc2); text-decoration:underline; cursor:pointer; padding:0}
+.qflist{list-style:none; margin:0; padding:0; max-height:260px; overflow:auto; display:flex; flex-direction:column; gap:1px}
+.qfitem{display:grid; grid-template-columns:15px 1fr 42px; gap:7px; align-items:center; padding:3px 4px; border-radius:6px; cursor:pointer}
+.qfitem:hover{background:var(--surface-2)}
+.qfitem input{margin:0; accent-color:var(--acc2); width:14px; height:14px}
+.qfitem .l{font-size:12px; line-height:1.25}
+.qfitem .t{position:relative; height:7px; border-radius:3px; margin-top:3px; overflow:hidden}
+.qfitem .t i{position:absolute; left:0; top:0; height:100%; border-radius:3px; display:block}
+.qfitem .t i.g{background:var(--ghost)}
+.qfitem .t i.f{background:var(--acc2); transition:width .2s}
+.qfitem .n{text-align:right; font-size:11.5px; font-variant-numeric:tabular-nums}
+.qfitem .n em{display:block; font-style:normal; font-size:10px; color:var(--text-3)}
+.qf[data-kind="attribut"]{--acc2:var(--c-attr)} .qf[data-kind="meta"]{--acc2:var(--c-meta)}
+
+/* Schalter */
+.switch{display:inline-flex; align-items:center; gap:7px; font-size:12px; color:var(--text-2); cursor:pointer; user-select:none}
+.switch input{position:absolute; opacity:0; pointer-events:none}
+.switch .tr{width:32px; height:18px; border-radius:999px; background:var(--ghost); position:relative; transition:.18s; flex:none}
+.switch .tr::after{content:''; position:absolute; top:2px; left:2px; width:14px; height:14px; border-radius:50%; background:var(--surface-1); transition:.18s; box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.switch input:checked + .tr{background:var(--c-frage)}
+.switch input:checked + .tr::after{transform:translateX(14px)}
+.switch input:focus-visible + .tr{outline:2px solid var(--c-frage); outline-offset:2px}
+.switch b{color:var(--text-1); font-weight:500}
+
+/* Proportionen */
+.modesw{--acc:var(--c-frage); display:inline-flex; flex:none; border:1px solid var(--border); border-radius:999px; overflow:hidden}
+.modesw button{font-family:inherit; font-size:10.5px; padding:2px 8px; border:none; background:var(--surface-1); color:var(--text-2); cursor:pointer; white-space:nowrap}
+.modesw button[aria-pressed="true"]{background:var(--acc); color:#fff}
+.prop{display:grid; grid-template-columns:1fr 118px; column-gap:14px; row-gap:2px; margin-bottom:6px;
+  grid-template-areas:"name rhead" "bar rbar" "foot rnum"; align-items:center}
+.prop .ph{grid-area:name; display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); gap:10px; font-size:12px; align-items:baseline}
+.prop .ph .nm{font-weight:500; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.prop .ph .nm.r{text-align:right}
+.prop .ph .mv{align-self:center; display:grid; grid-template-columns:40px minmax(56px,210px) 40px; width:clamp(150px,26vw,300px); max-width:100%;
+  align-items:center; column-gap:5px; white-space:nowrap}
+.prop .ph .mv:empty{display:none}
+.mvn{font-size:11px; font-weight:600; color:var(--text-1); text-align:right; font-variant-numeric:tabular-nums}
+.mvs{font-size:9.5px; color:var(--text-3); text-align:left; font-variant-numeric:tabular-nums}
+/* Mittelwert-Marke der Proportionen-Ansicht: Abweichung von der Mitte mit Konfidenzintervall */
+.mmark{position:relative; height:13px}
+.mmark .ax{position:absolute; left:0; right:0; top:6px; height:1px; background:var(--ghost)}
+.mmark .tk{position:absolute; top:4px; width:1px; height:5px; margin-left:-.5px; background:var(--ghost-2)}
+.mmark .tk.c{top:0; height:13px; background:var(--axis)}
+.mmark .ci{position:absolute; top:5px; height:3px; border-radius:2px; background:var(--text-3); opacity:.75}
+.mmark .cap{position:absolute; top:2px; width:1px; height:9px; margin-left:-.5px; background:var(--text-3); opacity:.75}
+.mmark .gd{position:absolute; top:4px; width:5px; height:5px; margin-left:-2.5px; border-radius:50%;
+  background:var(--axis); box-shadow:0 0 0 1.5px var(--surface-1)}
+.mmark .dot{position:absolute; top:2px; width:9px; height:9px; margin-left:-4.5px; border-radius:50%;
+  background:var(--text-1); box-shadow:0 0 0 1.5px var(--surface-1)}
+@media (max-width:640px){
+  .prop .ph .mv{width:auto; grid-template-columns:auto; column-gap:0}
+  .prop .ph .mv .mmark, .prop .ph .mv .mvs{display:none}
+  .mvn{text-align:center}
+}
+.prop .rh{grid-area:rhead; font-size:10.5px; color:var(--text-3); text-align:right; white-space:nowrap}
+.prop .pbar{grid-area:bar}
+.prop .rbar{grid-area:rbar}
+.prop .rn{grid-area:rnum; font-size:10.5px; color:var(--text-3); text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums}
+.pbar,.rbar{display:flex; height:20px; gap:2px}
+.pseg{position:relative; border:none; padding:0; cursor:pointer; min-width:0; border-radius:2px; background:var(--ghost); overflow:hidden}
+.pbar>.pseg:first-child{border-radius:4px 2px 2px 4px} .pbar>.pseg:last-child{border-radius:2px 4px 4px 2px}
+.pseg i{position:absolute; left:0; top:0; bottom:0; display:block; transition:width .2s}
+.pseg[data-sel="1"]{outline:2px solid var(--c-frage); outline-offset:1px; z-index:1}
+
+/* Skala, an der Mitte ausgerichtet: die Null liegt bei allen Zeilen auf derselben
+   Senkrechten, die Balkenlänge bleibt überall 100 % der Antworten. */
+.dvbox{position:relative; --sidec:108px; --sw:120px}
+.dvr{display:grid; grid-template-columns:minmax(0,1fr) var(--sidec); column-gap:12px;
+  grid-template-areas:"name side" "bar side"; align-items:center; margin-bottom:5px}
+.dvr .ph{grid-area:name; display:flex; justify-content:space-between; gap:10px; font-size:12px; line-height:1.3}
+.dvr .ph .nm{font-weight:500; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0}
+.dvr .ph .nm.r{text-align:right}
+.dvbar{grid-area:bar; position:relative; height:20px}
+.dvstack{position:absolute; top:0; bottom:0; display:flex; gap:2px}
+.dvbar .dvci{position:absolute; top:50%; height:2px; margin-top:-1px; border-radius:1px;
+  background:var(--text-1); opacity:.32; box-shadow:0 0 0 1px var(--surface-1); z-index:4}
+.dvbar .dvdot{position:absolute; top:50%; width:9px; height:9px; margin:-4.5px 0 0 -4.5px; border-radius:50%;
+  background:var(--text-1); box-shadow:0 0 0 1.5px var(--surface-1); z-index:5}
+.dvbar .dvhit{position:absolute; top:-3px; bottom:-3px; width:22px; margin-left:-11px; z-index:6; cursor:help}
+.dvside{grid-area:side; text-align:right; line-height:1.3; display:flex; flex-direction:column; align-items:flex-end; gap:1px}
+.dvside .v{font-size:11px; font-weight:600; color:var(--text-1); font-variant-numeric:tabular-nums}
+.dvside .raw{font-size:10px; color:var(--text-3); font-variant-numeric:tabular-nums; margin-left:4px}
+.dvside .q{display:inline-flex; align-items:center; gap:5px; font-size:10.5px; color:var(--text-3);
+  font-variant-numeric:tabular-nums; border:none; background:none; padding:0 2px; margin-right:-2px;
+  cursor:pointer; font-family:inherit; border-radius:4px; line-height:1.4}
+.dvside .q i{width:6px; height:6px; border-radius:50%; background:var(--ghost-2); display:block; flex:none}
+.dvside .q[data-warn="1"] i{background:var(--neg)}
+.dvside .q[data-sel="1"]{outline:2px solid var(--c-frage); outline-offset:1px}
+.dvbox .zline{position:absolute; top:0; bottom:11px; width:1px; background:var(--text-2); opacity:.5; pointer-events:none; z-index:2;
+  left:calc((100% - var(--sw)) * var(--zf, .5))}
+.dvaxis{grid-area:bar; position:relative; height:15px}
+.dvaxis .t{position:absolute; top:0; width:1px; height:3px; background:var(--axis)}
+.dvaxis .l{position:absolute; top:3px; transform:translateX(-50%); font-size:9.5px; color:var(--text-3);
+  font-variant-numeric:tabular-nums; white-space:nowrap}
+.dvaxis .l.z{color:var(--text-2); font-weight:600}
+.dvcap{grid-area:side; font-size:9.5px; color:var(--text-3); text-align:right; line-height:1.2}
+@media (max-width:640px){
+  .dvbox{--sidec:76px; --sw:88px}
+  .dvside .raw{display:none}
+}
+.plegend i.lm{width:14px; height:9px; border-radius:0; background:none; position:relative}
+.plegend i.lm::before{content:""; position:absolute; left:0; right:0; top:4px; height:2px; border-radius:1px; background:var(--text-3); opacity:.6}
+.plegend i.lm::after{content:""; position:absolute; left:50%; top:1px; width:7px; height:7px; margin-left:-3.5px;
+  border-radius:50%; background:var(--text-1)}
+.lsort{display:inline-flex; align-items:center; gap:5px; margin-left:auto; font-family:inherit; font-size:10px;
+  color:var(--text-3); background:none; border:1px solid var(--border); border-radius:999px; padding:2px 8px; cursor:pointer}
+.lsort[aria-pressed="true"]{background:var(--c-frage); border-color:var(--c-frage); color:#fff}
+.plegend{display:flex; flex-wrap:wrap; gap:10px; align-items:center; font-size:10.5px; color:var(--text-2); margin:2px 0 9px}
+.plegend span{display:inline-flex; align-items:center; gap:4px}
+.plegend button.lv{display:inline-flex; align-items:center; gap:4px; font-family:inherit; font-size:10.5px;
+  color:var(--text-2); background:none; border:none; padding:2px 4px; margin:-2px 0; border-radius:5px; cursor:pointer}
+.plegend button.lv:hover{background:var(--surface-2)}
+.plegend button.lv[data-st="some"]{outline:1px dashed var(--c-frage); outline-offset:0}
+.plegend button.lv[data-st="all"]{outline:2px solid var(--c-frage); outline-offset:0; color:var(--text-1); font-weight:600}
+/* Kompakter Regler der Proportionen-Ansicht: verschiebt die Mitte, um eine Seite zu dehnen */
+.skew{display:flex; align-items:center; gap:5px; margin-left:auto; color:var(--text-3); font-size:10px; white-space:nowrap}
+.skew b{font-weight:600; color:var(--text-2); font-variant-numeric:tabular-nums; min-width:40px; text-align:right}
+.skew input[type=range]{-webkit-appearance:none; appearance:none; width:92px; height:13px; background:transparent; cursor:ew-resize; margin:0}
+.skew input[type=range]:focus{outline:none}
+.skew input[type=range]::-webkit-slider-runnable-track{height:3px; border-radius:2px;
+  background:linear-gradient(90deg,var(--ghost) calc(50% - 1px),var(--axis) calc(50% - 1px),var(--axis) calc(50% + 1px),var(--ghost) calc(50% + 1px))}
+.skew input[type=range]::-webkit-slider-thumb{-webkit-appearance:none; width:11px; height:11px; border-radius:50%;
+  background:var(--c-frage); margin-top:-4px; border:none}
+.skew input[type=range]::-moz-range-track{height:3px; border-radius:2px;
+  background:linear-gradient(90deg,var(--ghost) calc(50% - 1px),var(--axis) calc(50% - 1px),var(--axis) calc(50% + 1px),var(--ghost) calc(50% + 1px))}
+.skew input[type=range]::-moz-range-thumb{width:11px; height:11px; border:none; border-radius:50%; background:var(--c-frage)}
+.plegend i{width:10px; height:10px; border-radius:2px; display:inline-block}
+.chip{display:inline-flex; align-items:center; gap:6px; font-size:12px; color:#fff; border:none; border-radius:999px; padding:4px 8px 4px 10px; cursor:pointer; font-family:inherit; background:var(--c-frage)}
+.chip.k-attribut{background:var(--c-attr)} .chip.k-meta{background:var(--c-meta)}
+.chip.k-meta, .chip.k-attribut{color:#fff}
+.chip .x{opacity:.78; font-size:13px; line-height:1}
+.chip:hover .x{opacity:1}
+.chip.ghostchip{background:var(--surface-1); color:var(--text-2); border:1px solid var(--border)}
+
+nav.tabs{display:flex; gap:3px; margin:2px 0 16px; border-bottom:1px solid var(--border); flex-wrap:wrap}
+nav.tabs button{font-family:inherit; font-size:13px; padding:8px 12px; background:none; border:none; border-bottom:2px solid transparent; color:var(--text-2); cursor:pointer; margin-bottom:-1px}
+nav.tabs button[aria-selected="true"]{color:var(--text-1); border-bottom-color:var(--c-frage); font-weight:600}
+nav.tabs button .cnt{font-size:11px; color:var(--text-3); margin-left:4px}
+
+.legend{display:flex; gap:13px; align-items:center; flex-wrap:wrap; font-size:11.5px; color:var(--text-2); margin-bottom:9px}
+.sw{display:inline-block; width:22px; height:9px; border-radius:3px; vertical-align:-1px; margin-right:6px}
+
+.secthead{display:flex; align-items:center; gap:9px; margin:4px 0 10px}
+.secthead h2{font-size:13px; margin:0; text-transform:uppercase; letter-spacing:.05em; color:var(--text-2)}
+.secthead .dot{width:10px; height:10px; border-radius:3px}
+.secthead p{margin:0; font-size:12px; color:var(--text-3)}
+
+/* ---------- cards ---------- */
+.grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(330px,1fr)); grid-auto-rows:4px; column-gap:14px; align-items:start; margin-bottom:10px}
+.card{background:var(--surface-1); border:1px solid var(--border); border-radius:var(--radius); padding:13px 15px 12px; border-top:3px solid var(--acc)}
+.grid > .card{margin:0}
+.card.wide{display:block; margin-bottom:14px}
+.card{--acc:var(--c-frage); --accsoft:var(--c-frage-soft)}
+.card.k-attribut{--acc:var(--c-attr); --accsoft:var(--c-attr-soft)}
+.card.k-meta{--acc:var(--c-meta); --accsoft:var(--c-meta-soft)}
+.card-head{display:flex; align-items:baseline; gap:8px; flex-wrap:wrap}
+.q-nr{font-size:10.5px; text-transform:uppercase; letter-spacing:.05em; color:var(--acc); font-weight:700}
+.q-type{font-size:10.5px; color:var(--text-3)}
+.card h3{font-size:14px; margin:2px 0 0; font-weight:600; width:100%; letter-spacing:-0.005em}
+.card .base{font-size:11px; color:var(--text-3); margin:3px 0 9px}
+.card .base b{color:var(--text-2)}
+.hdr-tools{margin-left:auto; display:flex; gap:7px; align-items:center; flex-wrap:wrap; justify-content:flex-end}
+.clearbtn{font-family:inherit; font-size:11px; color:var(--acc); background:none; border:none; cursor:pointer; padding:0; text-decoration:underline}
+select.tiny{font-family:inherit; font-size:10.5px; padding:1px 4px; border-radius:5px; border:1px solid var(--border); background:var(--surface-1); color:var(--text-2); max-width:150px}
+
+.split{margin-top:11px}
+.splitlab{display:flex; justify-content:space-between; gap:12px; margin-bottom:5px}
+.splitlab button{font-family:inherit; font-size:12.5px; background:none; border:none; padding:0; cursor:pointer;
+  color:var(--text-1); display:inline-flex; gap:5px; align-items:baseline; text-align:left; min-width:0}
+.splitlab button .nm{overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.splitlab button b{font-weight:600; font-variant-numeric:tabular-nums}
+.splitlab button .p{font-size:10.5px; color:var(--text-3); font-variant-numeric:tabular-nums}
+.splitlab button .tick{display:none; color:var(--c-frage); font-weight:700}
+.splitlab button[data-sel="1"] .tick{display:inline}
+.splitlab button[data-zero="1"]{color:var(--text-3)}
+.splitlab button[data-zero="1"] b{color:var(--text-3); font-weight:500}
+.splitbar{display:flex; height:12px; gap:4px}
+.sseg{position:relative; border:none; padding:0; cursor:pointer; border-radius:3px; overflow:hidden;
+  background:var(--ghost); min-width:9px}
+.sseg i{position:absolute; left:0; top:0; bottom:0; display:block; background:var(--acc); transition:width .2s}
+.sseg.no i{background:var(--text-2)}
+.sseg[data-sel="1"]{outline:2px solid var(--c-frage); outline-offset:1px}
+ul.bars{list-style:none; margin:9px 0 0; padding:0; display:flex; flex-direction:column; gap:2px}
+.row{display:grid; grid-template-columns:1fr 56px; gap:8px; align-items:center; padding:4px 6px; border-radius:7px; cursor:pointer; border:1px solid transparent; background:none; font-family:inherit; text-align:left; width:100%; color:inherit}
+/* Sortieren: die gezogene Zeile schwebt, am künftigen Platz liegt ein grauer Platzhalter */
+ul.bars li.drag{list-style:none; background:var(--surface-1); border-radius:8px;
+  box-shadow:0 8px 22px rgba(0,0,0,.18); pointer-events:none}
+ul.bars li.ph{background:var(--ghost); border-radius:7px; opacity:.65}
+.row:hover{background:var(--surface-2)}
+.row:focus-visible{outline:2px solid var(--acc); outline-offset:1px}
+.row[data-sel="1"]{background:var(--accsoft)}
+.row[data-zero="1"] .lab{color:var(--text-3)}
+.row[data-zero="1"] .val b{color:var(--text-3); font-weight:500}
+.row .lab{font-size:12.5px; line-height:1.3; display:flex; gap:4px; align-items:flex-start}
+.row .tick{color:var(--acc); font-weight:700; width:0; opacity:0}
+.row[data-sel="1"] .tick{width:11px; opacity:1}
+.track{position:relative; height:9px; border-radius:4px; margin-top:4px; overflow:hidden}
+.track .ghost{position:absolute; left:0; top:0; height:100%; background:var(--ghost); border-radius:4px}
+.track .fill{position:absolute; left:0; top:0; height:100%; background:var(--acc); border-radius:4px; transition:width .25s cubic-bezier(.4,0,.2,1)}
+.val{text-align:right; font-variant-numeric:tabular-nums; line-height:1.15}
+.val b{font-size:13.5px; font-weight:600}
+.val span{display:block; font-size:10.5px; color:var(--text-3)}
+
+/* matrix / scale */
+.scale{margin-bottom:0; border:1px solid var(--border); border-radius:9px; padding:9px 11px 8px; background:var(--surface-1)}
+.scale-head{display:flex; align-items:center; gap:8px; font-size:12px; margin-bottom:3px}
+.scale-head .neg,.scale-head .pos{color:var(--text-2)}
+.scale-head .pos{text-align:right}
+.scale-head .mid{flex:1; text-align:center; font-variant-numeric:tabular-nums; font-size:11.5px; font-weight:600}
+.scale-head .mid i{font-style:normal; color:var(--text-3); font-weight:400}
+.hist{display:grid; gap:3px; align-items:end}
+.hcol{background:none; border:1px solid transparent; border-radius:6px; padding:2px 1px 3px; cursor:pointer; font-family:inherit; display:flex; flex-direction:column; justify-content:flex-end; gap:3px}
+.hcol:hover{background:var(--surface-2)}
+.hbar[data-sel="1"]{outline:2px solid var(--c-frage); outline-offset:1px; border-radius:3px}
+.hcol .ix .tick{display:none; color:var(--c-frage); font-weight:700; margin-right:2px}
+.hcol[data-sel="1"] .ix .tick{display:inline}
+.hcol[data-sel="1"] .ix{color:var(--text-1)}
+.hbar{position:relative; height:54px}
+.hbar .g{position:absolute; bottom:0; left:0; right:0; background:var(--ghost); border-radius:3px}
+.hbar .f{position:absolute; bottom:0; left:0; right:0; background:var(--acc); border-radius:3px; transition:height .25s}
+.hcol[data-zero="1"] .ix{color:var(--text-3); opacity:.6}
+.hcol .n{font-size:10px; color:var(--text-3); text-align:center; font-variant-numeric:tabular-nums; min-height:13px}
+.hcol .ix{font-size:10.5px; color:var(--text-2); text-align:center; font-variant-numeric:tabular-nums}
+.matrow{margin-bottom:9px}
+.matrow .mh{display:flex; justify-content:space-between; font-size:12px; margin-bottom:3px; gap:8px}
+.matrow .mh b{font-weight:600}
+.stack{display:flex; height:16px; border-radius:5px; overflow:hidden; gap:2px}
+.seg{position:relative; cursor:pointer; border:none; padding:0; background:var(--ghost); min-width:2px}
+.seg i{position:absolute; inset:0; background:var(--acc); opacity:.25; display:block}
+.seg[data-sel="1"] i{opacity:1}
+.seg b{position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:9.5px; color:var(--text-1); font-weight:600}
+.catleg{display:flex; flex-wrap:wrap; gap:7px; font-size:10.5px; color:var(--text-2); margin-top:5px}
+.catleg span{display:inline-flex; align-items:center; gap:4px}
+.catleg i{width:9px; height:9px; border-radius:2px; background:var(--acc); display:inline-block}
+
+/* sankey + charts */
+.sk-controls{display:flex; gap:7px; flex-wrap:wrap; align-items:flex-end; margin-bottom:9px}
+.ctl{display:flex; flex-direction:column; gap:2px; flex:1 1 170px; min-width:140px; max-width:260px}
+.ctl label{font-size:10px; color:var(--text-3); text-transform:uppercase; letter-spacing:.03em}
+select{font-family:inherit; font-size:12px; padding:4px 7px; border-radius:7px; border:1px solid var(--border); background:var(--surface-1); color:var(--text-1); width:100%}
+.stagebtn{flex:none; align-self:flex-end; font-family:inherit; font-size:12px; padding:4px 9px; border-radius:7px;
+  border:1px dashed var(--axis); background:none; color:var(--text-2); cursor:pointer; height:27px}
+.stagebtn:hover{border-color:var(--c-frage); color:var(--c-frage); border-style:solid}
+.panel{background:var(--surface-1); border:1px solid var(--border); border-radius:var(--radius); padding:12px 14px; margin-bottom:14px}
+.panel h3{font-size:13.5px; margin:0 0 2px}
+.panel .hint{font-size:11.5px; color:var(--text-3); margin:0 0 10px}
+.sk-wrap{overflow-x:auto}
+.resizer{height:15px; margin:5px -14px -9px; display:flex; align-items:center; justify-content:center; cursor:ns-resize; touch-action:none}
+.resizer i{width:44px; height:3px; border-radius:2px; background:var(--ghost-2); display:block; transition:background .15s, width .15s}
+.resizer:hover i, .resizer:focus-visible i{background:var(--c-frage); width:60px}
+.resizer:focus-visible{outline:none}
+.sk-wrap svg{display:block; min-width:600px; width:100%}
+.lbl{font-size:11.5px; fill:var(--text-1); paint-order:stroke; stroke:var(--surface-1); stroke-width:3.5px; stroke-linejoin:round}
+.lbl.small{font-size:10.5px; fill:var(--text-2); font-variant-numeric:tabular-nums}
+.stageLbl{font-size:11px; fill:var(--text-3); text-transform:uppercase; letter-spacing:.05em; font-weight:600; paint-order:stroke; stroke:var(--surface-1); stroke-width:3px; stroke-linejoin:round}
+/* Anteile-Ansicht: gleich breite 100-%-Balken je Gruppe */
+.pcttoggle{width:24px; height:21px; flex:none; border-radius:6px; border:1px solid var(--border); background:var(--surface-1);
+  color:var(--text-2); font-family:inherit; font-size:11px; font-weight:700; cursor:pointer; display:inline-flex;
+  align-items:center; justify-content:center; padding:0; margin-left:2px}
+.pcttoggle:hover{background:var(--surface-2); color:var(--text-1)}
+.pcttoggle[aria-pressed="true"]{background:var(--c-frage); border-color:transparent; color:#fff}
+.tl{display:flex; align-items:flex-end; gap:2px; height:92px}
+.tlcol{flex:1; min-width:5px; display:flex; flex-direction:column; justify-content:flex-end; background:none; border:none; padding:0; cursor:pointer; border-radius:4px 4px 0 0}
+.tlcol:hover{background:var(--surface-2)}
+.tlbar{position:relative; height:76px}
+.tlbar .g{position:absolute; bottom:0; left:1px; right:1px; background:var(--ghost); border-radius:3px 3px 0 0}
+.tlbar .f{position:absolute; bottom:0; left:1px; right:1px; background:var(--c-meta); border-radius:3px 3px 0 0; transition:height .25s}
+.tlcol[data-sel="1"] .tlbar .f{outline:2px solid var(--c-meta); outline-offset:1px}
+.tlaxis{display:flex; gap:2px; margin-top:4px; font-size:10px; color:var(--text-3)}
+.tlaxis span{flex:1; min-width:5px; text-align:center; overflow:hidden; white-space:nowrap}
+.funnel{display:flex; flex-direction:column; gap:5px}
+.fstep{display:grid; grid-template-columns:86px 1fr 120px; gap:9px; align-items:center; font-size:12px}
+.fstep .fb{position:relative; height:16px; background:var(--ghost); border-radius:4px; overflow:hidden}
+.fstep .fb i{position:absolute; left:0; top:0; bottom:0; background:var(--c-meta); border-radius:4px}
+.fstep .fm{font-size:11px; color:var(--text-3); text-align:right; font-variant-numeric:tabular-nums}
+
+/* texts / table */
+.qgroup + .qgroup{margin-top:20px}
+.qbody{position:relative}
+.qbody.collapsed{overflow:hidden}
+.qfade{position:absolute; left:0; right:0; bottom:0; height:64px; pointer-events:none; display:none;
+  background:linear-gradient(to bottom, rgba(0,0,0,0), var(--plane) 82%)}
+.qbody.collapsed .qfade{display:block}
+.qmore{display:block; margin:7px auto 0; font-family:inherit; font-size:11.5px; padding:4px 13px; border-radius:999px;
+  border:1px solid var(--border); background:var(--surface-1); color:var(--text-2); cursor:pointer}
+.qmore:hover{border-color:var(--c-frage); color:var(--c-frage)}
+.qgroup-head{display:flex; align-items:baseline; gap:9px; flex-wrap:wrap; margin:0 0 9px}
+.qgroup-head .nr{font-size:10.5px; text-transform:uppercase; letter-spacing:.05em; color:var(--c-frage); font-weight:700}
+.qgroup-head h3{font-size:14.5px; margin:0; font-weight:600; letter-spacing:-0.005em}
+.qgroup-head .cnt{font-size:11.5px; color:var(--text-3); margin-left:auto}
+.quotes{display:grid; grid-template-columns:repeat(auto-fill,minmax(268px,1fr)); grid-auto-rows:4px; column-gap:11px; align-items:start}
+.quotes > .quote{margin:0}
+.quote{display:block; width:100%; text-align:left; font-family:inherit; cursor:pointer; overflow:hidden;
+  background:var(--surface-1); border:1px solid var(--border); border-radius:var(--radius); padding:12px 14px 10px;
+  transition:border-color .15s, box-shadow .15s, opacity .15s}
+.quote:hover{border-color:var(--axis)}
+.quote[aria-pressed="true"]{border-color:var(--c-frage); box-shadow:inset 0 0 0 1px var(--c-frage)}
+.quote:focus-visible{outline:2px solid var(--c-frage); outline-offset:2px}
+.quote p{margin:0; font-size:15px; line-height:1.5; font-style:italic; color:var(--text-1)}
+/* Zeitleiste: Länge = Bearbeitungsdauer im gemeinsamen Maßstab, Abschnitte = Seiten.
+   Ausreißer laufen über die Kartenbreite hinaus und werden vom Kartenrand abgeschnitten. */
+.qtime{position:relative; height:4px; margin:11px 0 0; overflow:visible}
+.qtbar{display:flex; height:4px; gap:1px; min-width:2px}
+.qtbar i{display:block; border-radius:1px; min-width:1px}
+.qmeta{margin-top:7px; font-size:10.5px; line-height:1.4; color:var(--text-3); display:flex; flex-wrap:wrap; gap:4px 7px}
+.qmeta b{font-weight:600; color:var(--text-2); font-variant-numeric:tabular-nums}
+.qmeta span{white-space:nowrap}
+.tag{font-size:10.5px; background:var(--surface-2); border:1px solid var(--border); border-radius:5px; padding:1px 5px; color:var(--text-2)}
+.isolate{font-size:11px; color:var(--c-frage); background:none; border:none; padding:0; cursor:pointer; text-decoration:underline; font-family:inherit}
+.tbl-wrap{overflow:auto; max-height:72vh; border:1px solid var(--border); border-radius:var(--radius)}
+table{width:100%; border-collapse:collapse; font-size:12px; background:var(--surface-1)}
+th{text-align:left; font-weight:600; font-size:10.5px; text-transform:uppercase; letter-spacing:.03em; color:var(--text-2); padding:8px 9px; border-bottom:1px solid var(--border); white-space:nowrap; position:sticky; top:0; background:var(--surface-1); z-index:2}
+th.k-frage{box-shadow:inset 0 3px 0 var(--c-frage)} th.k-attribut{box-shadow:inset 0 3px 0 var(--c-attr)} th.k-meta{box-shadow:inset 0 3px 0 var(--c-meta)}
+td{padding:7px 9px; border-bottom:1px solid var(--grid); vertical-align:top; max-width:260px}
+tr.out td{opacity:.3}
+tr.excl td{text-decoration:line-through; opacity:.4}
+.note{font-size:12px; color:var(--text-2); background:var(--surface-1); border:1px solid var(--border); border-left:3px solid var(--c-attr); border-radius:8px; padding:10px 13px; margin:12px 0}
+.note b{color:var(--text-1)}
+footer{margin-top:24px; font-size:11.5px; color:var(--text-3); border-top:1px solid var(--border); padding-top:12px}
+#tooltip{position:fixed; z-index:99; pointer-events:none; background:var(--text-1); color:var(--surface-1); font-size:11.5px; padding:6px 9px; border-radius:7px; max-width:280px; line-height:1.4; opacity:0; transition:opacity .12s; box-shadow:0 4px 14px rgba(0,0,0,.18)}
+[hidden]{display:none !important}
+.empty{color:var(--text-3); font-size:13px; padding:18px; text-align:center; background:var(--surface-1); border:1px dashed var(--border); border-radius:var(--radius)}
+.err{background:#fdecec; color:#9b1c1c; border:1px solid #f5c2c2; border-radius:8px; padding:10px 13px; font-size:12.5px; margin-bottom:12px}
+:root[data-theme="dark"] .err, :root:not([data-theme="light"]) .err{background:#3a1a1a; color:#f3b4b4; border-color:#5e2a2a}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div id="start">
+  <h1>Umfrage-Explorer</h1>
+  <p class="sub">Rohdaten-Export einer Lamapoll-Umfrage (CSV oder Excel) hineinziehen – der Explorer erkennt Fragen, Matrizen, Freitexte, Attribute und Metadaten selbst und macht jede Antwort zu einem Filter.</p>
+  <div class="drop" id="drop" style="margin-top:16px">
+    <h2>Datei hierher ziehen</h2>
+    <p>Keine Daten verlassen diesen Browser-Tab: Die Datei wird lokal gelesen, nichts wird hochgeladen oder gespeichert.</p>
+    <div class="row">
+      <button class="btn primary" id="pickBtn">Datei auswählen</button>
+    </div>
+    <input type="file" id="file" accept=".csv,.tsv,.txt,.xlsx,.xls" hidden>
+  </div>
+  <div id="startErr"></div>
+  <div class="how">
+    <div><b><span class="k" style="background:var(--c-frage)"></span>Fragen</b>Alle Spalten, die mit „Frage …“ beginnen. Zusammengehörige Spalten werden zu Mehrfachauswahl bzw. Matrix gebündelt, Skalen als Verteilung gezeigt.</div>
+    <div><b><span class="k" style="background:var(--c-attr)"></span>Attribute</b>„Attribut 1“, „Attribut 2“ usw. – keine Fragen, sondern mitgeführte Merkmale. Eigene Farbe, eigener Bereich, aber genauso filterbar.</div>
+    <div><b><span class="k" style="background:var(--c-meta)"></span>Metadaten</b>Abschluss, Antwort-Quote, Dauer, Sprache, Seitenzeiten – inklusive Zeitverlauf der Teilnahmen und Abbruch-Trichter über die Seiten.</div>
+  </div>
+</div>
+
+<div id="app" hidden>
+<header class="apphead">
+  <div class="hrow">
+    <h1 id="title">Umfrage-Explorer</h1>
+    <div class="hctl">
+      <label class="switch" title="Blendet Datensätze ohne jede Antwort und erkannte Testeinträge aus">
+        <input type="checkbox" id="trustSw" checked><span class="tr"></span><b>Nur belastbare Daten</b>
+      </label>
+      <button class="btn" id="themeBtn" aria-label="Darstellung wechseln" title="Hell / Dunkel"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="vertical-align:-2px"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+      <button class="btn" id="newFile">andere Datei</button>
+    </div>
+  </div>
+  <p class="metaline" id="metaline"></p>
+</header>
+
+<div class="tiles" id="tiles"></div>
+
+<div class="fb-head">Filter</div>
+<div id="stickySentinel" style="height:1px;overflow-anchor:none"></div>
+<div class="filterbar" id="filterbar">
+  <div class="fb-row" id="quick"></div>
+</div>
+<div id="fbSpacer" style="height:0;overflow-anchor:none"></div>
+
+<nav class="tabs" role="tablist" id="tabs"></nav>
+
+<section id="view-fragen"><div class="legend" id="leg1"></div><div id="cards"></div></section>
+<section id="view-zeit" hidden></section>
+<section id="view-sankey" hidden>
+  <div class="sk-controls" id="skCtl"></div>
+  <div class="legend" id="leg2"></div>
+  <div class="panel"><div class="sk-wrap" id="skWrap"><svg id="sankey" role="img" aria-label="Flussdiagramm der Antwortkombinationen"></svg></div>
+    <div class="resizer" id="skResize" role="separator" aria-orientation="horizontal" tabindex="0"
+         title="Höhe ziehen · Doppelklick stellt die automatische Höhe wieder her"><i></i></div>
+  </div>
+  <div class="note" id="sk-note"></div>
+</section>
+<section id="view-texte" hidden><div id="quotes"></div></section>
+<section id="view-tabelle" hidden>
+  <div class="note" id="exclNote" hidden></div>
+  <div class="tbl-wrap"><table id="tbl"><thead></thead><tbody></tbody></table></div>
+</section>
+
+<footer id="foot"></footer>
+</div>
+</div>
+<div id="tooltip" role="status"></div>
+<script>
+/* ============================================================
+   1. Datei einlesen  (CSV / TSV / XLSX)
+   ============================================================ */
+function decodeBytes(buf){
+  const BAD = String.fromCharCode(0xFFFD), BOM = String.fromCharCode(0xFEFF);
+  let t = new TextDecoder('utf-8').decode(buf);
+  if(t.indexOf(BAD) >= 0){ try{ t = new TextDecoder('windows-1252').decode(buf); }catch(e){} }
+  return t.charCodeAt(0)===0xFEFF ? t.slice(1) : t;
+}
+function detectDelim(text){
+  const line = text.split(/\r?\n/)[0] || '';
+  let best=';', bestN=-1;
+  [';','\t',',','|'].forEach(d=>{
+    let n=0, q=false;
+    for(const ch of line){ if(ch==='"') q=!q; else if(ch===d && !q) n++; }
+    if(n>bestN){ bestN=n; best=d; }
+  });
+  return best;
+}
+function parseDelimited(text, delim){
+  const rows=[]; let row=[], cur='', q=false;
+  for(let i=0;i<text.length;i++){
+    const c=text[i];
+    if(q){
+      if(c==='"'){ if(text[i+1]==='"'){ cur+='"'; i++; } else q=false; }
+      else cur+=c;
+    } else {
+      if(c==='"') q=true;
+      else if(c===delim){ row.push(cur); cur=''; }
+      else if(c==='\n'){ row.push(cur); cur=''; rows.push(row); row=[]; }
+      else if(c==='\r'){ /* skip */ }
+      else cur+=c;
+    }
+  }
+  if(cur!=='' || row.length){ row.push(cur); rows.push(row); }
+  return rows.filter(r=>r.some(c=>String(c).trim()!==''));
+}
+function rowsToObjects(rows){
+  const head = rows[0].map(h=>String(h).trim());
+  const seen={};
+  const headers = head.map(h=>{ if(seen[h]!=null){ seen[h]++; return h+' ('+seen[h]+')'; } seen[h]=0; return h; });
+  const out = rows.slice(1).map(r=>{ const o={}; headers.forEach((h,i)=>o[h]= r[i]==null?'':String(r[i]).trim()); return o; });
+  return {headers, rows:out};
+}
+function loadXLSX(buf){
+  return new Promise((res,rej)=>{
+    const go=()=>{ try{
+      const wb = XLSX.read(buf,{type:'array'});
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      const aoa = XLSX.utils.sheet_to_json(ws,{header:1,raw:false,defval:''});
+      res(aoa.map(r=>r.map(c=>c==null?'':String(c))));
+    }catch(e){ rej(e); } };
+    if(window.XLSX) return go();
+    const s=document.createElement('script');
+    s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+    s.onload=go; s.onerror=()=>rej(new Error('Die Excel-Bibliothek konnte nicht geladen werden. Bitte die Datei als CSV exportieren.'));
+    document.head.append(s);
+  });
+}
+
+/* ============================================================
+   2. Spalten klassifizieren
+   ============================================================ */
+const KA = '(keine Angabe)';
+const RX_EMAIL = /^[^\s@]+@[^\s@]+\.[A-Za-z]{2,}$/;
+const META_MAP = [
+  [/^(id|teilnehmer[- ]?id|lfd\.? ?nr\.?|nummer)$/i, 'id'],
+  [/^(datum|date)$/i, 'datum'],
+  [/^(startzeit|start ?time|beginn)$/i, 'start'],
+  [/^(endzeit|end ?time|ende)$/i, 'ende'],
+  [/^(laufzeit|dauer gesamt)$/i, 'laufzeit'],
+  [/^(beantwortungsdauer.*|bearbeitungsdauer.*|duration.*)$/i, 'dauer'],
+  [/^(antwort[- ]?quote|completion ?rate|quote)$/i, 'quote'],
+  [/^(abgeschlossen|completed|vollständig)$/i, 'done'],
+  [/^(beendet|finished)$/i, 'finished'],
+  [/^(ist anonym|anonym|anonymous)$/i, 'anon'],
+  [/^(sprache|language)$/i, 'sprache'],
+  [/^dauer für seite\s*(\d+).*$/i, 'page'],
+  [/^(duration|time) (for )?page\s*(\d+).*$/i, 'page']
+];
+const isNum = v => v!=='' && !isNaN(Number(String(v).replace(/\s/g,'').replace(',','.')));
+const toNum = v => Number(String(v).replace(/\s/g,'').replace('%','').replace(',','.'));
+
+function classify(headers, rows){
+  const colsOf = h => rows.map(r=>r[h]).map(v=>v==null?'':String(v).trim());
+  const info = headers.map(h=>{
+    const t=h.trim();
+    let m = t.match(/^(frage|question)\s*([0-9]+[a-z]?)\s*[-–:]\s*(.*)$/i);
+    if(m) return {h, kind:'frage', nr:(m[1].toLowerCase()==='question'?'Question ':'Frage ')+m[2], gkey:'F'+m[2], rest:m[3]};
+    if(/^(attribut|attribute)\s*\d*/i.test(t)) return {h, kind:'attribut', nr:t, gkey:'A'+t, rest:''};
+    for(const [rx,key] of META_MAP){ const mm=t.match(rx); if(mm) return {h, kind:'meta', metaKey:key, pageNo:key==='page'?(mm[1]||mm[3]):null, nr:t, gkey:'M'+t, rest:''}; }
+    return {h, kind:'meta', metaKey:'other', nr:t, gkey:'M'+t, rest:''};
+  });
+
+  const groups=[]; const byKey={};
+  info.forEach(i=>{
+    if(!byKey[i.gkey]){ byKey[i.gkey] = {gkey:i.gkey, kind:i.kind, nr:i.nr, metaKey:i.metaKey, pageNo:i.pageNo, cols:[], extras:[]}; groups.push(byKey[i.gkey]); }
+    const g = byKey[i.gkey];
+    if(i.kind==='frage' && /^(eingabe für|eingabe zu|input for|freitext)/i.test(i.rest)) g.extras.push({h:i.h, label:i.rest});
+    else g.cols.push({h:i.h, rest:i.rest});
+  });
+
+  groups.forEach(g=>{
+    if(g.kind==='meta'){ g.title = g.nr; g.type = g.metaKey==='other' ? guessSingle(colsOf(g.cols[0].h)) : g.metaKey; return; }
+    if(g.kind==='attribut'){ g.title = g.nr; g.type = guessSingle(colsOf(g.cols[0].h)); return; }
+    if(!g.cols.length){ g.cols = g.extras.splice(0,1).map(e=>({h:e.h, rest:e.label})); }
+    const segs = g.cols.map(c=>c.rest.split(/\s+[-–]\s+/));
+    let lcp = 0;
+    if(segs.length>1){
+      const mx = Math.min(...segs.map(s=>s.length))-1;
+      while(lcp<mx && segs.every(s=>s[lcp]===segs[0][lcp])) lcp++;
+    } else lcp = segs[0].length;
+    g.title = segs[0].slice(0,Math.max(1,lcp)).join(' – ') || g.nr;
+    g.items = g.cols.map((c,i)=>({h:c.h, label: segs[i].slice(lcp).join(' – ') || c.rest || g.nr}));
+
+    if(g.items.length===1 && g.items[0].label===g.title){ g.items[0].label=''; }
+    if(g.items.length<2 || (g.items.length===1)){
+      g.type = guessSingle(colsOf(g.cols[0].h));
+      g.single = true;
+    } else {
+      const perCol = g.items.map(it=>{ const v=colsOf(it.h).filter(x=>x!==''); return {it, v, uniq:[...new Set(v)]}; });
+      const allVals = perCol.flatMap(p=>p.v);
+      const CHECKED = ['1','x','ja','yes','true','✓','on'];
+      const isCheck = perCol.every(p=>p.uniq.length<=1 && (p.uniq.length===0 ||
+        p.uniq[0].replace(/:$/,'').toLowerCase()===p.it.label.replace(/:$/,'').toLowerCase() ||
+        CHECKED.includes(p.uniq[0].toLowerCase())));
+      if(isCheck && allVals.length){ g.type='multi'; g.opts = g.items.map(i=>i.label); }
+      else if(allVals.length && allVals.filter(isNum).length/allVals.length >= .8){
+        g.type='matrix-num';
+        const nums = allVals.filter(isNum).map(toNum);
+        g.min = Math.min(...nums); g.max = Math.max(...nums);
+        if(g.min>1 && g.min<=3 && g.max<=20) g.min = 1;
+        if(g.max-g.min > 20){ g.type='matrix-numwide'; }
+      } else {
+        g.type='matrix-cat';
+        const freq={}; allVals.forEach(v=>freq[v]=(freq[v]||0)+1);
+        const keys=Object.keys(freq);
+        g.cats = keys.every(isNum) ? keys.sort((a,b)=>toNum(a)-toNum(b)) : keys.sort((a,b)=>freq[b]-freq[a]);
+        if(g.cats.length>12) g.type='matrix-text';
+      }
+    }
+  });
+  return groups;
+
+  function guessSingle(vals){
+    const v = vals.filter(x=>x!=='');
+    if(!v.length) return 'single';
+    if(v.every(x=>RX_EMAIL.test(x))) return 'text';
+    const uniq = new Set(v), maxLen = Math.max(...v.map(x=>x.length));
+    const avgLen = v.reduce((a,b)=>a+b.length,0)/v.length;
+    if(v.every(isNum) && uniq.size<=15) return 'single';
+    if(avgLen>45 || maxLen>120) return 'text';
+    if(uniq.size===v.length && v.length>=4) return 'text';
+    if(uniq.size <= Math.max(8, v.length*0.5)) return 'single';
+    return 'text';
+  }
+}
+
+/* ============================================================
+   3. Modell + Dimensionen
+   ============================================================ */
+const MODEL = { rows:[], headers:[], groups:[], dims:{}, dimOrder:[], meta:{}, file:'' };
+const state = { filters:{}, excluded:new Set(), trust:true, mask:true, view:'fragen', stages:['','','',''], override:{}, mode:{}, msort:{}, skew:{}, qexp:{}, order:{}, skHeight:null, skPct:false };
+
+function buildModel(headers, rows, fileName){
+  MODEL.headers=headers; MODEL.rows=rows; MODEL.file=fileName;
+  MODEL.groups = classify(headers, rows);
+  MODEL.groups.forEach(g=>{ const ov=state.override[g.gkey]; if(ov && ov!==g.type){ g.type=ov; ensureTypeData(g, rows); } });
+  MODEL.dims={}; MODEL.dimOrder=[];
+  const meta={pages:[]};
+  MODEL.groups.forEach(g=>{
+    if(g.kind==='meta' && g.metaKey && g.metaKey!=='other'){
+      if(g.metaKey==='page') meta.pages.push({h:g.cols[0].h, no:g.pageNo, title:g.title});
+      else meta[g.metaKey]=g.cols[0].h;
+    }
+  });
+  MODEL.meta=meta;
+
+  rows.forEach((r,i)=>{
+    r.__i = i;
+    r.__id = meta.id ? r[meta.id] : String(i+1);
+    const qCols = MODEL.groups.filter(g=>g.kind==='frage').flatMap(g=>g.cols.concat(g.extras||[])).map(c=>c.h);
+    r.__leer = qCols.length>0 && qCols.every(h=>!r[h]);
+    r.__test = qCols.some(h=>/^\s*test\s*\d*\s*$/i.test(r[h]||''));
+    r.__dauer = meta.dauer ? toNum(r[meta.dauer]||0) : null;
+    r.__quote = meta.quote ? toNum(r[meta.quote]||0) : null;
+    r.__tag = (meta.datum ? r[meta.datum] : (meta.start? r[meta.start] : '')||'').slice(0,10);
+  });
+
+  const addDim = (key, d) => { MODEL.dims[key]=d; MODEL.dimOrder.push(key); };
+  const SKIP_DIM = new Set(['id','page','start','ende','laufzeit','dauer','quote','done','datum','anon','finished']);
+  MODEL.groups.forEach((g,gi)=>{
+    const base = {group:g, kind:g.kind, gi};
+    if(g.kind==='meta' && SKIP_DIM.has(g.metaKey)) return;
+    if(g.type==='text' || g.type==='matrix-text'){
+      const cols = (g.items||g.cols).map(c=>c.h).concat((g.extras||[]).map(e=>e.h));
+      addDim('g'+gi, Object.assign({},base,{label:g.title, full:g.title, isText:true, textCols:cols,
+        get:r=>[ cols.some(h=>r[h]!=='') ? 'hat geantwortet' : KA ], opts:['hat geantwortet',KA]}));
+      return;
+    }
+    if(g.kind==='frage' && (g.type==='matrix-num'||g.type==='matrix-numwide'||g.type==='matrix-cat'||g.type==='matrix-text')){
+      g.items.forEach((it,ii)=>{
+        addDim('g'+gi+'_'+ii, Object.assign({},base,{label:(it.label||g.title), full:g.title+' – '+(it.label||''),
+          get:r=>[ r[it.h]===''? KA : r[it.h] ],
+          opts: g.type.startsWith('matrix-num') ? rangeOpts(g).concat([KA]) : (g.cats||[]).concat([KA]) }));
+      });
+    } else if(g.kind==='frage' && g.type==='multi'){
+      addDim('g'+gi, Object.assign({},base,{label:g.title, full:g.title,
+        get:r=>{ const v=g.items.filter(it=>r[it.h]!=='').map(it=>it.label); return v.length?v:[KA]; },
+        opts:g.opts.concat([KA])}));
+    } else {
+      const h = g.cols[0].h;
+      addDim('g'+gi, Object.assign({},base,{label:g.title, full:g.title,
+        get:r=>[ r[h]===''? KA : r[h] ],
+        opts: distinctOpts(rows,h).concat([KA])}));
+    }
+  });
+  // abgeleitete Metadaten-Dimensionen
+  if(meta.done) addDim('m_status',{kind:'meta', derived:true, label:'Fragebogen', full:'Fragebogen abgeschlossen?',
+     get:r=>[ /^(1|ja|true|yes)$/i.test(r[meta.done]) ? 'abgeschlossen':'abgebrochen' ], opts:['abgeschlossen','abgebrochen']});
+  if(meta.dauer) addDim('m_dauer',{kind:'meta', derived:true, label:'Dauer', full:'Beantwortungsdauer',
+     get:r=>[durBucket(r.__dauer)], opts:DUR_B.map(b=>b[2])});
+  if(meta.quote) addDim('m_quote',{kind:'meta', derived:true, label:'Antwort-Quote', full:'Anteil beantworteter Fragen',
+     get:r=>[quoteBucket(r.__quote)], opts:['100 %','50–99 %','1–49 %','0 %']});
+  if(meta.datum||meta.start) addDim('m_tag',{kind:'meta', derived:true, label:'Teilnahmetag', full:'Tag der Teilnahme',
+     get:r=>[r.__tag||KA], opts:[...new Set(MODEL.rows.map(r=>r.__tag).filter(Boolean))].sort().concat([KA])});
+  addDim('pid',{kind:'meta', derived:true, hidden:true, label:'Einzelperson', full:'Einzelperson',
+     get:r=>[String(r.__id)], opts:MODEL.rows.map(r=>String(r.__id))});
+  // von Hand gesetzte Reihenfolgen wieder anwenden
+  Object.keys(state.order||{}).forEach(k=>{ if(MODEL.dims[k]) applyOrder(k); });
+}
+function ensureTypeData(g, rows){
+  const vals = h => rows.map(r=>String(r[h]||'').trim()).filter(x=>x!=='');
+  if(!g.items || !g.items.length) return;
+  if(g.type==='multi'){ g.opts = g.items.map(i=>i.label); }
+  if(g.type==='matrix-num'){
+    const n = g.items.flatMap(it=>vals(it.h)).filter(isNum).map(toNum);
+    g.min = n.length?Math.min(...n):1; g.max = n.length?Math.max(...n):5;
+    if(g.max-g.min>20) g.max=g.min+20;
+  }
+  if(g.type==='matrix-cat'){
+    const freq={}; g.items.forEach(it=>vals(it.h).forEach(v=>freq[v]=(freq[v]||0)+1));
+    const keys=Object.keys(freq);
+    g.cats = (keys.every(isNum) ? keys.sort((a,b)=>toNum(a)-toNum(b)) : keys.sort((a,b)=>freq[b]-freq[a])).slice(0,30);
+  }
+}
+const DUR_B = [[0,30,'unter 30 s'],[30,60,'30–60 s'],[60,120,'1–2 min'],[120,300,'2–5 min'],[300,1e9,'über 5 min']];
+function durBucket(s){ if(s==null) return KA; for(const b of DUR_B) if(s>=b[0] && s<b[1]) return b[2]; return KA; }
+function quoteBucket(q){ if(q==null) return KA; if(q>=100) return '100 %'; if(q>=50) return '50–99 %'; if(q>0) return '1–49 %'; return '0 %'; }
+function rangeOpts(g){ const o=[]; for(let i=Math.round(g.min); i<=Math.round(g.max); i++) o.push(String(i)); return o; }
+function distinctOpts(rows,h){
+  const freq={}; rows.forEach(r=>{ const v=r[h]; if(v!=='') freq[v]=(freq[v]||0)+1; });
+  return Object.keys(freq).sort((a,b)=> freq[b]-freq[a] || a.localeCompare(b,'de'));
+}
+</script>
+<script>
+/* ============================================================
+   4. Helfer
+   ============================================================ */
+const de = n => n.toLocaleString('de-DE',{maximumFractionDigits:1});
+const de2 = n => n.toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2});
+/* Mittelwert, Streuung und Standardfehler einer Werteliste */
+function mstats(xs){ const n=xs.length; if(!n) return null;
+  const m=xs.reduce((a,b)=>a+b,0)/n; let s=0; xs.forEach(x=>{ const t=x-m; s+=t*t; });
+  const sd=n>1?Math.sqrt(s/(n-1)):0; return {n:n,m:m,sd:sd,se:n>1?sd/Math.sqrt(n):0}; }
+const pct = (a,b) => b ? (100*a/b).toLocaleString('de-DE',{maximumFractionDigits:0})+' %' : '–';
+const el = (t,c,x) => { const e=document.createElement(t); if(c) e.className=c; if(x!=null) e.textContent=x; return e; };
+const TT = document.getElementById('tooltip');
+/* Die Infobox erscheint erst nach einer Weile, damit sie beim Überfliegen nicht
+   stört. Ist sie einmal da, bleibt sie, bis der Zeiger die Karte verlässt - beim
+   Vergleichen innerhalb einer Karte flackert also nichts. Danach läuft die
+   Wartezeit von vorn. */
+const TIP_DELAY=3000;
+const TIP_HOME='.card, .quote, .panel, #filterbar, section';
+let tipT=0, tipOn=false, tipZone=null, tipAt=null, tipEl=null, tipHtml='';
+function tipPlace(e){ const p=12,w=TT.offsetWidth,h=TT.offsetHeight;
+  let x=e.clientX+p,y=e.clientY+p;
+  if(x+w>innerWidth-8) x=e.clientX-w-p; if(y+h>innerHeight-8) y=e.clientY-h-p;
+  TT.style.left=x+'px'; TT.style.top=y+'px'; }
+function tipClear(){
+  clearTimeout(tipT); tipT=0; tipOn=false; TT.style.opacity=0;
+  if(tipZone) tipZone.removeEventListener('mouseleave', tipClear);
+  tipZone=null;
+}
+function tip(e,html){
+  tipHtml=html; tipAt=e;
+  const t=e.currentTarget||e.target;
+  tipEl=t;
+  const z=(t && t.closest && t.closest(TIP_HOME)) || t;
+  if(z!==tipZone){
+    tipClear(); tipZone=z;
+    if(z && z.addEventListener) z.addEventListener('mouseleave', tipClear);
+  }
+  if(tipOn){ TT.innerHTML=tipHtml; TT.style.opacity=1; tipPlace(e); return; }
+  /* Die Wartezeit läuft nur, solange der Zeiger wirklich auf einem Balken steht. */
+  if(!tipT) tipT=setTimeout(()=>{
+    tipT=0;
+    if(tipEl && tipEl.matches && !(tipEl.isConnected && tipEl.matches(':hover'))) return;
+    tipOn=true; TT.innerHTML=tipHtml; TT.style.opacity=1; if(tipAt) tipPlace(tipAt);
+  }, TIP_DELAY);
+}
+function move(e){ tipAt=e; if(tipOn) tipPlace(e); }
+/* Verlassen des Balkens bricht nur die Wartezeit ab - eine sichtbare Box
+   bleibt stehen, bis der Zeiger die Karte verlässt. */
+function untip(){ if(!tipOn){ clearTimeout(tipT); tipT=0; } }
+const esc = s => String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const short = (s,n=34) => String(s).length>n ? String(s).slice(0,n-1)+'…' : String(s);
+function maskMail(s){ return state.mask ? String(s).replace(/([^\s@]+)@([^\s@]+\.[A-Za-z]{2,})/g,(m,u,d)=>u[0]+'***@'+d) : String(s); }
+function isDark(){ const t=document.documentElement.getAttribute('data-theme'); return t? t==='dark' : matchMedia('(prefers-color-scheme: dark)').matches; }
+const RAMP_L=['#84b9f3','#6aabf1','#519ced','#338ced','#257de0','#2370cd','#1b64be','#1757ac','#0f4a96','#0e3d7e'];
+const RAMP_D=['#cce3fd','#b6d5f8','#9dc8f7','#84b9f3','#6aabf1','#519ced','#338ced','#2370cd','#1b64be','#1757ac'];
+/* Spektrum rot → orange → gelb → grün → türkis → blau → violett:
+   die Farbe zeigt die Position auf der Skala. */
+const SPEC_L=['#e03b3c','#f47230','#f2a600','#86b300','#008a17','#00a0a8','#257de0','#6a4ce2'];
+const SPEC_D=['#ef5f60','#e76624','#d28e05','#8fbf1a','#0aac23','#00a888','#338ced','#9887ef'];
+function lerpHex(a,b,f){
+  const pa=parseInt(a.slice(1),16), pb=parseInt(b.slice(1),16);
+  const ch=(sh)=>Math.round((((pa>>sh)&255)*(1-f))+(((pb>>sh)&255)*f));
+  return '#'+((1<<24)+(ch(16)<<16)+(ch(8)<<8)+ch(0)).toString(16).slice(1);
+}
+function catColors(n){
+  const S=isDark()?SPEC_D:SPEC_L;
+  if(n<=1) return [S[Math.floor(S.length/2)]];
+  return Array.from({length:n},(_,i)=>{
+    const t=i*(S.length-1)/(n-1), a=Math.floor(t), b=Math.min(S.length-1,a+1);
+    return lerpHex(S[a],S[b],t-a);
+  });
+}
+/* Divergierende Palette für Skalen: eine Farbfamilie je Hälfte, die Sättigung
+   wächst von der Mitte zu den Rändern, die neutrale Mitte bleibt grau.
+   Die Zahl der Stufen je Seite ergibt sich aus der Länge der Skala. */
+const DIV_L={neg:['#e29877','#941a00'], pos:['#468f63','#00572d'], mid:'#c4c4c4'};
+const DIV_D={neg:['#9e6449','#ffb68e'], pos:['#72ae87','#6eeea2'], mid:'#5a5a5a'};
+function divColors(n){
+  const P = isDark()? DIV_D : DIV_L;
+  if(n<2) return [P.mid];
+  const odd = n%2===1, k = odd ? (n-1)/2 : n/2;
+  const tone = (pair,i) => lerpHex(pair[0], pair[1], k===1 ? .72 : i/(k-1));
+  const out=[];
+  for(let i=k-1;i>=0;i--) out.push(tone(P.neg,i));
+  if(odd) out.push(P.mid);
+  for(let i=0;i<k;i++) out.push(tone(P.pos,i));
+  return out;
+}
+function rampColors(n){
+  const r = isDark()? RAMP_D : RAMP_L;
+  if(n<=1) return [r[Math.floor(r.length/2)]];
+  return Array.from({length:n},(_,i)=> r[Math.round(i*(r.length-1)/(n-1))]);
+}
+function inkOn(hex){
+  const v=parseInt(hex.slice(1),16), r=(v>>16)/255, g=((v>>8)&255)/255, b=(v&255)/255;
+  const f=c=>c<=.03928?c/12.92:Math.pow((c+.055)/1.055,2.4);
+  return (.2126*f(r)+.7152*f(g)+.0722*f(b)) > .42 ? '#0b0b0b' : '#ffffff';
+}
+
+/* Beim Umschalten soll nichts springen: die angeklickte Karte bleibt dort,
+   wo sie im Fenster stand, sonst wenigstens die Scrollposition. */
+function keepPlace(gk, fn){
+  const find=()=>gk ? [...document.querySelectorAll('#cards .card')].find(c=>c.dataset.gk===gk) : null;
+  const before=find();
+  const t0=before ? before.getBoundingClientRect().top : null;
+  const y0=window.scrollY;
+  fn();
+  const fix=()=>{
+    const a=find();
+    if(a && t0!=null){ const t1=a.getBoundingClientRect().top;
+      if(Math.abs(t1-t0)>0.5) window.scrollBy(0, t1-t0); }
+    else if(Math.abs(window.scrollY-y0)>1) window.scrollTo(0,y0);
+  };
+  fix(); requestAnimationFrame(()=>{ fix(); requestAnimationFrame(fix); });
+}
+
+function basis(){
+  return MODEL.rows.filter(r => !state.excluded.has(String(r.__id)) && (!state.trust || (!r.__leer && !r.__test)));
+}
+function matches(r, skip){
+  for(const k in state.filters){
+    if(k===skip) continue;
+    const s=state.filters[k]; if(!s||!s.size) continue;
+    const d=MODEL.dims[k]; if(!d) continue;
+    if(!d.get(r).some(v=>s.has(v))) return false;
+  }
+  return true;
+}
+function sel(skip){ return basis().filter(r=>matches(r,skip)); }
+function hasFilter(){ return Object.values(state.filters).some(s=>s&&s.size); }
+function toggle(k,v){
+  if(!state.filters[k]) state.filters[k]=new Set();
+  const s=state.filters[k]; s.has(v)?s.delete(v):s.add(v);
+  if(!s.size) delete state.filters[k];
+  keepPlace(null, render);
+}
+/* Eine Stufe in allen Zeilen einer Matrix gleichzeitig: zeigt die Personen,
+   die bei jedem Punkt denselben Wert angekreuzt haben. */
+function toggleAll(keys, v){
+  const on = keys.every(k=>state.filters[k] && state.filters[k].has(v));
+  keys.forEach(k=>{
+    if(!state.filters[k]) state.filters[k]=new Set();
+    const s=state.filters[k];
+    if(on) s.delete(v); else s.add(v);
+    if(!s.size) delete state.filters[k];
+  });
+  keepPlace(null, render);
+}
+function clearDim(k){ delete state.filters[k]; render(); }
+const kcls = k => k==='attribut' ? 'k-attribut' : (k==='meta' ? 'k-meta' : 'k-frage');
+/* Balkenlänge: 0 bleibt leer, alles andere ist mindestens so lang wie der Balken hoch ist,
+   damit auch eine einzelne Nennung unter tausend sichtbar bleibt. */
+function barW(v,max,minPx){ return v>0 ? 'max('+(minPx||9)+'px,'+(100*v/(max||1))+'%)' : '0px'; }
+/* Die Balken einer Frage zeigen die vollständig gefilterte Auswahl – inklusive des
+   Filters dieser Frage selbst. Bei Einfachauswahl stehen die übrigen Optionen dann
+   korrekt auf 0, bei Mehrfachauswahl zeigen sie, was dieselben Personen sonst noch
+   angekreuzt haben. Der graue Balken bleibt die Gesamtverteilung. */
+function counts(dimKey){
+  const d=MODEL.dims[dimKey], B=basis(), S=sel();
+  const cb={},cs={}; d.opts.forEach(o=>{cb[o]=0;cs[o]=0;});
+  B.forEach(r=>d.get(r).forEach(v=>{ if(v in cb) cb[v]++; }));
+  S.forEach(r=>d.get(r).forEach(v=>{ if(v in cs) cs[v]++; }));
+  return {cb,cs,B,S};
+}
+
+/* ============================================================
+   5. Karten
+   ============================================================ */
+let updaters=[];
+function barCard(host, dimKey, opts){
+  const d = MODEL.dims[dimKey]; const g = d.group;
+  const card = el('div','card '+kcls(d.kind));
+  if(g) card.dataset.gk = g.gkey;
+  const head = el('div','card-head');
+  head.append(el('div','q-nr', g ? g.nr : d.label));
+  const tools = el('div','hdr-tools');
+  if(opts.typeSelect){ tools.append(opts.typeSelect); }
+  head.append(tools);
+  head.append(el('h3',null, d.full || d.label));
+  card.append(head);
+  const ul = el('ul','bars'); card.append(ul);
+  const rows = d.opts.map(opt=>{
+    const li=el('li'); li.dataset.opt=opt;
+    const b=el('button','row'); b.type='button';
+    const lab=el('div','lab'); lab.append(el('span','tick','✓'));
+    const sp=el('span',null, opt===KA?'keine Angabe':maskMail(opt)); sp.title=opt; lab.append(sp);
+    const track=el('div','track'); const gh=el('div','ghost'); const f=el('div','fill'); track.append(gh,f);
+    const left=el('div'); left.append(lab,track);
+    const val=el('div','val'); const n=el('b'); const p=el('span'); val.append(n,p);
+    b.append(left,val); b.onclick=()=>{ if(ul.__noClick) return; toggle(dimKey,opt); };
+    li.append(b); ul.append(li); return {opt,li,b,gh,f,n,p};
+  });
+  if(opts.sortable) makeSortable(ul, dimKey);
+  host.append(card);
+  updaters.push(()=>{
+    const {cb,cs,B,S}=counts(dimKey);
+    const max=Math.max(1,...d.opts.map(o=>cb[o]));
+    const act=state.filters[dimKey];
+    rows.forEach(({opt,li,b,gh,f,n,p})=>{
+      li.hidden = cb[opt]===0 && cs[opt]===0 && d.opts.length>14 && !(act&&act.size);
+      gh.style.width=barW(cb[opt],max); f.style.width=barW(cs[opt],max);
+      n.textContent=cs[opt]; p.textContent=pct(cs[opt],S.length);
+      b.dataset.sel = act&&act.has(opt)?'1':'0';
+      b.dataset.zero = cs[opt]===0 ? '1':'0';
+      b.onmouseenter=e=>tip(e,'<b>'+esc(opt===KA?'keine Angabe':maskMail(opt))+'</b><br>'+cs[opt]+' in der Auswahl · '+cb[opt]+' insgesamt');
+      b.onmousemove=move; b.onmouseleave=untip;
+    });
+  });
+}
+
+/* Verteilung: Histogramm je Matrix-Zeile, gemeinsamer Maßstab über "shared" */
+function histBlock(parent, dimKey, labelLeft, labelRight, numeric, shared, colors){
+  const d = MODEL.dims[dimKey];
+  const w = el('div','scale');
+  const h = el('div','scale-head');
+  h.append(el('span','neg', labelLeft));
+  const mid = el('span','mid'); h.append(mid);
+  if(labelRight) h.append(el('span','pos', labelRight));
+  w.append(h);
+  const hist = el('div','hist');
+  const cols = d.opts.filter(o=>o!==KA);
+  hist.style.gridTemplateColumns = 'repeat('+cols.length+',1fr)';
+  const cells = cols.map(v=>{
+    const c=el('button','hcol'); c.type='button'; c.title=v;
+    const n=el('div','n'); const bar=el('div','hbar'); const gh=el('div','g'); const f=el('div','f'); bar.append(gh,f);
+    
+    if(colors) f.style.background=colors[cols.indexOf(v)];
+    const ix=el('div','ix'); const ick=el('span','tick','✓'); const ivl=el('span',null, numeric ? v : short(v,13));
+    ix.append(ick,ivl);
+    c.append(n,bar,ix); c.onclick=()=>toggle(dimKey,v); hist.append(c);
+    return {v,c,gh,f,n,bar};
+  });
+  w.append(hist);
+  const ka = el('div'); ka.style.cssText='font-size:10.5px;color:var(--text-3);margin-top:2px'; w.append(ka);
+  parent.append(w);
+  updaters.push(()=>{
+    const {cb,cs,B,S}=counts(dimKey);
+    const max=Math.max(1, shared? shared.max : Math.max(...cols.map(v=>cb[v])));
+    const act=state.filters[dimKey];
+    if(numeric){
+      const avg = a => { const xs=[]; a.forEach(r=>d.get(r).forEach(v=>{ if(v!==KA) xs.push(Number(v)); })); return xs.length? xs.reduce((x,y)=>x+y,0)/xs.length : null; };
+      const mS=avg(S), mB=avg(B);
+      mid.innerHTML = mS==null?'<i>–</i>':'Ø '+de2(mS)+(hasFilter()&&mB!=null?' <i>(alle: '+de2(mB)+')</i>':'');
+    } else {
+      mid.innerHTML = '<i>'+(S.length-cs[KA])+' Antworten</i>';
+    }
+    ka.textContent = cb[KA] ? 'ohne Angabe: '+cs[KA]+(hasFilter()?' von '+cb[KA]:'') : '';
+    cells.forEach(({v,c,gh,f,n,bar})=>{
+      gh.style.height=barW(cb[v],max,3); f.style.height=barW(cs[v],max,3);
+      n.textContent = cs[v]||'';
+      c.dataset.sel = act&&act.has(v)?'1':'0';
+      c.dataset.zero = cs[v]===0?'1':'0';
+      bar.dataset.sel = act&&act.has(v)?'1':'0';
+      c.onmouseenter=e=>tip(e,'<b>'+esc(v)+'</b><br>'+cs[v]+' in der Auswahl · '+cb[v]+' insgesamt');
+      c.onmousemove=move; c.onmouseleave=untip;
+    });
+  });
+}
+
+/* Proportionen: links die Verteilung (immer 100 % breit), rechts die Antwortquote.
+   Balkenbreite = Gesamtverteilung, farbig gefüllt = Anteil der aktuellen Auswahl. */
+function propBlock(parent, dimKey, label, numeric, colors, showHead, ctx){
+  const d = MODEL.dims[dimKey];
+  const cats = d.opts.filter(o=>o!==KA);
+  const w = el('div','prop');
+  const ph = el('div','ph');
+  const poles = (label||'').match(/^(.*?)\s+(?:vs\.?|versus|\/|–|-)\s+(.*)$/);
+  const nm = el('span','nm', poles?poles[1]:label); nm.title=label;
+  const nums = cats.map(Number).filter(n=>!isNaN(n));
+  const lo = nums.length?Math.min.apply(null,nums):0, hi = nums.length?Math.max.apply(null,nums):0;
+  const ctr = (lo+hi)/2, half = ((hi-lo)/2)||1;
+  const posp = x => Math.max(0,Math.min(100, 50 + 50*(x-ctr)/half));
+  const mv = el('span','mv');
+  let mk = null;
+  if(numeric && nums.length>1){
+    const mvn=el('span','mvn'), mvs=el('span','mvs'), mm=el('div','mmark');
+    mm.append(el('div','ax'));
+    if(hi-lo<=12) for(let v=lo; v<=hi; v++){ const t=el('div','tk'); t.style.left=posp(v)+'%'; mm.append(t); }
+    const ct=el('div','tk c'); ct.style.left='50%'; mm.append(ct);
+    const ciB=el('div','ci'), cp1=el('div','cap'), cp2=el('div','cap'), gd=el('div','gd'), dot=el('div','dot');
+    mm.append(ciB,cp1,cp2,gd,dot);
+    mv.append(mvn,mm,mvs);
+    mk={mvn:mvn,mvs:mvs,mm:mm,hit:mv,ci:ciB,c1:cp1,c2:cp2,gd:gd,dot:dot};
+  }
+  const nm2 = el('span','nm r', poles?poles[2]:'');
+  ph.append(nm,mv,nm2); w.append(ph);
+  w.append(el('div','rh', showHead ? 'Antworten' : ''));
+  const bar = el('div','pbar');
+  const segs = cats.map((v,i)=>{
+    const s=el('button','pseg'); s.type='button';
+    const fi=el('i'); fi.style.background=colors[i]; s.append(fi);
+    s.onclick=()=>toggle(dimKey,v); bar.append(s); return {v,s,fi};
+  });
+  w.append(bar);
+  const rbar = el('div','rbar');
+  const yes=el('button','pseg'); yes.type='button'; const yesF=el('i'); yesF.style.background='var(--text-2)'; yes.append(yesF);
+  const no=el('button','pseg'); no.type='button'; const noF=el('i'); noF.style.background='var(--axis)'; no.append(noF);
+  rbar.append(yes,no); w.append(rbar);
+  no.onclick=()=>toggle(dimKey,KA);
+  const rn=el('div','rn'); w.append(rn);
+  parent.append(w);
+  /* Verzerrung: die kumulierten Grenzen werden mit x^gamma abgebildet.
+     gamma = 1 bei Reglerstellung 0, also exakt lineare Anteile. */
+  const st={sh:cats.map(()=>0)};
+  function paint(){
+    const gm = skewGamma(ctx ? (state.skew[ctx.gkey]||0) : 0);
+    const tot = st.sh.reduce((a,b2)=>a+b2,0) || 1;
+    let acc=0;
+    const pos=[0];
+    st.sh.forEach(v=>{ acc+=v/tot; pos.push(Math.min(1,acc)); });
+    segs.forEach(({s},i)=>{
+      const wgt = Math.pow(pos[i+1],gm) - Math.pow(pos[i],gm);
+      s.style.flex='0 0 '+(100*wgt)+'%';
+      s.style.display = st.sh[i]? 'block':'none';
+    });
+  }
+  if(ctx) ctx.painters.push(paint);
+  updaters.push(()=>{
+    const {cb,cs,B,S}=counts(dimKey);
+    const ans=S.length-cs[KA], ansB=B.length-cb[KA];
+    const act=state.filters[dimKey];
+    if(mk){
+      const vals = a => { const xs=[]; a.forEach(r=>d.get(r).forEach(v=>{ if(v!==KA) xs.push(Number(v)); })); return xs; };
+      const sS=mstats(vals(S)), sB=mstats(vals(B));
+      const parts=[mk.ci,mk.c1,mk.c2,mk.gd,mk.dot];
+      if(!sS){
+        mk.mvn.textContent='–'; mk.mvs.textContent='';
+        parts.forEach(x=>x.style.display='none'); mk.hit.onmouseenter=null;
+      } else {
+        const dev=sS.m-ctr, hw=1.96*sS.se;
+        const sgn = v => v>0.005?'+':(v<-0.005?'\u2212':'');
+        mk.mvn.textContent = sgn(dev)+de2(Math.abs(dev));
+        mk.mvs.textContent = sS.n>1 ? '\u00b1'+de2(hw) : '';
+        mk.dot.style.display=''; mk.dot.style.left=posp(sS.m)+'%';
+        const x1=posp(sS.m-hw), x2=posp(sS.m+hw), show=sS.n>1 && x2-x1>0.3;
+        [mk.ci,mk.c1,mk.c2].forEach(x=>x.style.display=show?'':'none');
+        mk.ci.style.left=x1+'%'; mk.ci.style.width=(x2-x1)+'%';
+        mk.c1.style.left=x1+'%'; mk.c2.style.left=x2+'%';
+        const gs = hasFilter() && sB && Math.abs(sB.m-sS.m)>0.005;
+        mk.gd.style.display=gs?'':'none'; if(gs) mk.gd.style.left=posp(sB.m)+'%';
+        mk.hit.onmouseenter=e=>tip(e,'<b>'+esc(label)+'</b><br>Ø <b>'+de2(sS.m)+'</b> auf der Skala '+de(lo)+'–'+de(hi)
+          +' <span style="opacity:.75">(Mitte '+de2(ctr)+')</span>'
+          +'<br>Abweichung von der Mitte: <b>'+sgn(dev)+de2(Math.abs(dev))+'</b>'
+          +(sS.n>1 ? '<br>95 %-Konfidenzintervall: '+de2(sS.m-hw)+' bis '+de2(sS.m+hw)+' <span style="opacity:.75">(\u00b1'+de2(hw)+')</span>' : '')
+          +'<br><span style="opacity:.75">n = '+sS.n+(gs?' \u00b7 alle: \u00d8 '+de2(sB.m)+' ('+sgn(sB.m-ctr)+de2(Math.abs(sB.m-ctr))+')':'')+'</span>');
+        mk.hit.onmousemove=move; mk.hit.onmouseleave=untip;
+      }
+    } else mv.textContent = '';
+    st.sh = cats.map(v=>cb[v]);
+    segs.forEach(({v,s,fi},i)=>{
+      fi.style.width = cb[v] ? (100*cs[v]/cb[v])+'%' : '0%';
+      s.dataset.sel = act&&act.has(v)?'1':'0';
+      s.onmouseenter=e=>tip(e,'<b>'+esc(label)+'</b><br>'+esc(v)+': <b>'+cs[v]+'</b> in der Auswahl'
+        +'<br><span style="opacity:.75">insgesamt '+cb[v]+' von '+ansB+' Antworten ('+pct(cb[v],ansB)+')</span>');
+      s.onmousemove=move; s.onmouseleave=untip;
+    });
+    const totB=Math.max(1,B.length);
+    yes.style.flex='0 0 '+(100*ansB/totB)+'%'; yes.style.display=ansB?'block':'none';
+    yesF.style.width = ansB ? (100*ans/ansB)+'%' : '0%';
+    no.style.flex='0 0 '+(100*cb[KA]/totB)+'%'; no.style.display=cb[KA]?'block':'none';
+    noF.style.width = cb[KA] ? (100*cs[KA]/cb[KA])+'%' : '0%';
+    no.dataset.sel = act&&act.has(KA)?'1':'0';
+    rn.textContent = ans+' von '+S.length;
+    yes.onmouseenter=e=>tip(e,'<b>'+esc(label)+'</b><br><b>'+ans+'</b> Antworten in der Auswahl'
+      +'<br><span style="opacity:.75">insgesamt '+ansB+' von '+B.length+' ('+pct(ansB,B.length)+')</span>');
+    yes.onmousemove=move; yes.onmouseleave=untip;
+    no.onmouseenter=e=>tip(e,'<b>'+esc(label)+'</b><br>ohne Angabe: <b>'+cs[KA]+'</b> in der Auswahl'
+      +'<br><span style="opacity:.75">insgesamt '+cb[KA]+' von '+B.length+'</span><br><span style="opacity:.7">Klicken zum Filtern</span>');
+    no.onmousemove=move; no.onmouseleave=untip;
+    paint();
+  });
+}
+
+/* Skala an der Mitte ausgerichtet (Likert, semantisches Differential).
+   mid = (min+max)/2, h = (max-min)/2, zentriert = Rohwert - mid.
+   Jede Zeile ist 100 % der Antworten lang; die Null liegt bei allen Zeilen auf
+   derselben Senkrechten, negative Kategorien links, positive rechts. Bei
+   ungerader Stufenzahl wird die mittlere Kategorie von der Null halbiert.
+   Die Ø-Marke sitzt bei x0 + m*(L/h): damit trifft der Skalenrand genau das
+   Balkenende, und die Marke bleibt immer im Balken und auf der Seite des
+   Übergewichts. Nur Antwortende zählen - ohne Angabe ist weder 0 noch Mitte. */
+function divBlock(parent, dimKey, label, colors, ctx){
+  const d = MODEL.dims[dimKey];
+  const cats = d.opts.filter(o=>o!==KA);
+  const nums = cats.map(Number);
+  const lo = Math.min.apply(null,nums), hi = Math.max.apply(null,nums);
+  const mid = (lo+hi)/2, h = ((hi-lo)/2)||1;
+
+  const w = el('div','dvr');
+  const poles = (label||'').match(/^(.*?)\s+(?:vs\.?|versus|\/|–|-)\s+(.*)$/);
+  const nmL = el('span','nm', poles?poles[1]:label); nmL.title=label;
+  const ph = el('div','ph'); ph.append(nmL, el('span','nm r', poles?poles[2]:''));
+  w.append(ph);
+
+  const bar = el('div','dvbar');
+  const stack = el('div','dvstack');
+  const segs = cats.map((v,i)=>{
+    const s=el('button','pseg'); s.type='button';
+    const fi=el('i'); fi.style.background=colors[i]; s.append(fi);
+    s.onclick=()=>toggle(dimKey,v); stack.append(s); return {v,s,fi};
+  });
+  const ci=el('div','dvci'), dot=el('div','dvdot'), hit=el('div','dvhit');
+  bar.append(stack,ci,dot,hit); w.append(bar);
+
+  const side=el('div','dvside');
+  const l1=el('div'); const vnum=el('b','v'); const rawv=el('span','raw'); l1.append(vnum,rawv);
+  const q=el('button','q'); q.type='button'; const qn=el('span'), qi=el('i'); q.append(qn,qi);
+  q.onclick=()=>toggle(dimKey,KA);
+  side.append(l1,q); w.append(side);
+  parent.append(w);
+
+  const R={}; ctx.rows.push(R);
+  R.place=()=>{};
+
+  updaters.push(()=>{
+    const {cb,cs,B,S}=counts(dimKey);
+    const ansB=B.length-cb[KA], ans=S.length-cs[KA];
+    const act=state.filters[dimKey];
+    const vals=a=>{ const xs=[]; a.forEach(r=>d.get(r).forEach(v=>{ if(v!==KA) xs.push(Number(v)); })); return xs; };
+    /* Mittelwert und Konfidenzintervall immer aus allen Stimmen der Basis:
+       ein Filter verschiebt weder die Marke noch den Maßstab der Zeile. */
+    const sB=mstats(vals(B));
+    const sgn=v=>v>0.005?'+':(v<-0.005?'−':'±');
+    const tot=ansB||1;
+    const sh=cats.map(v=>cb[v]/tot);
+    let below=0;
+    cats.forEach((v,i)=>{ const x=Number(v); if(x<mid) below+=sh[i]; else if(x===mid) below+=sh[i]/2; });
+    const cl=u=>Math.max(-1,Math.min(1,u));
+    R.on=ansB>0; R.below=R.on?below:0; R.above=R.on?1-below:0;
+    R.u  = sB ? cl((sB.m-mid)/h) : null;
+    if(sB && sB.n>1){ const hw=1.96*sB.se; R.u1=cl((sB.m-hw-mid)/h); R.u2=cl((sB.m+hw-mid)/h); }
+    else { R.u1=null; R.u2=null; }
+
+    const vis=sh.filter(x=>x>0).length||1, gapc=2*(vis-1)/vis;
+    let first=-1,last=-1;
+    segs.forEach(({v,s,fi},i)=>{
+      const on=sh[i]>0;
+      s.style.display=on?'block':'none';
+      if(on){ if(first<0) first=i; last=i;
+        s.style.flex='0 0 max(0px, calc('+(100*sh[i])+'% - '+gapc.toFixed(2)+'px))';
+        s.style.borderRadius='2px'; }
+      fi.style.width = cb[v] ? (100*cs[v]/cb[v])+'%' : '0%';
+      s.dataset.sel = act&&act.has(v)?'1':'0';
+      const ctr=Number(v)-mid;
+      s.onmouseenter=e=>tip(e,'<b>'+esc(label)+'</b><br>Stufe <b>'+esc(v)+'</b> <span style="opacity:.75">(zentriert '+sgn(ctr)+de2(Math.abs(ctr))+')</span>'
+        +'<br>'+cs[v]+' in der Auswahl'
+        +'<br><span style="opacity:.75">insgesamt '+cb[v]+' von '+ansB+' Antworten ('+pct(cb[v],ansB)+')</span>');
+      s.onmousemove=move; s.onmouseleave=untip;
+    });
+    if(first>=0){
+      segs[first].s.style.borderRadius = first===last ? '4px' : '4px 2px 2px 4px';
+      segs[last].s.style.borderRadius  = first===last ? '4px' : '2px 4px 4px 2px';
+    }
+
+    if(sB){
+      const dev=sB.m-mid;
+      vnum.textContent=sgn(dev)+de2(Math.abs(dev));
+      rawv.textContent='· Ø '+de2(sB.m);
+    } else { vnum.textContent='–'; rawv.textContent=''; }
+    qn.textContent = ans+'/'+S.length;
+    const miss = S.length ? (S.length-ans)/S.length : 0;
+    q.dataset.warn = miss>0.2 ? '1':'0';
+    q.dataset.sel = act&&act.has(KA)?'1':'0';
+    q.onmouseenter=e=>tip(e,'<b>'+esc(label)+'</b><br><b>'+ans+'</b> von '+S.length+' haben geantwortet ('+pct(ans,S.length)+')'
+      +'<br><span style="opacity:.75">ohne Angabe: '+(S.length-ans)+(miss>0.2?' – mehr als 20 %':'')+'</span>'
+      +'<br><span style="opacity:.7">Klicken: nur ohne Angabe</span>');
+    q.onmousemove=move; q.onmouseleave=untip;
+
+    if(sB){
+      const dev=sB.m-mid, hw=sB.n>1?1.96*sB.se:0;
+      hit.onmouseenter=e=>tip(e,'<b>'+esc(label)+'</b><br>Zentriert: <b>'+sgn(dev)+de2(Math.abs(dev))+'</b>'
+        +' <span style="opacity:.75">(Ø '+de2(sB.m)+' auf der Skala '+de(lo)+'–'+de(hi)+', Mitte '+de2(mid)+')</span>'
+        +(sB.n>1?'<br>95 %-Konfidenzintervall: '+sgn(dev-hw)+de2(Math.abs(dev-hw))+' bis '+sgn(dev+hw)+de2(Math.abs(dev+hw)):'')
+        +'<br><span style="opacity:.75">n = '+sB.n+' · alle Stimmen, unabhängig vom Filter</span>');
+      hit.onmousemove=move; hit.onmouseleave=untip;
+    } else hit.onmouseenter=null;
+
+    R.place=(W,zf)=>{
+      const at = u => (100*(zf + u/W))+'%';
+      if(!R.on){ stack.style.display='none'; [ci,dot,hit].forEach(x=>x.style.display='none'); return; }
+      stack.style.display='flex';
+      stack.style.left = at(-R.below); stack.style.width = (100/W)+'%';
+      if(R.u==null){ [ci,dot,hit].forEach(x=>x.style.display='none'); return; }
+      dot.style.display=''; dot.style.left=at(R.u);
+      hit.style.display=''; hit.style.left=at(R.u);
+      if(R.u1!=null && R.u2>R.u1){ ci.style.display=''; ci.style.left=at(R.u1); ci.style.width=(100*(R.u2-R.u1)/W)+'%'; }
+      else ci.style.display='none';
+    };
+  });
+}
+
+/* Reihenfolge der Zeilen: voreingestellt die des Fragebogens. */
+function itemOrder(g,gi){
+  const idx=g.items.map((_,i)=>i);
+  if(!state.msort[g.gkey]) return idx;
+  const B=basis();
+  const m=idx.map(ii=>{ const d=MODEL.dims['g'+gi+'_'+ii]; const xs=[];
+    B.forEach(r=>d.get(r).forEach(v=>{ if(v!==KA) xs.push(Number(v)); }));
+    return xs.length ? xs.reduce((a,b)=>a+b,0)/xs.length : -Infinity; });
+  return idx.slice().sort((a,b)=> m[b]-m[a]);
+}
+
+/* Reglerwert −1…+1 → Exponent für die Verzerrung. 0 ergibt exakt 1 (linear),
+   links dehnt die linke Seite, rechts die rechte. */
+function skewGamma(s){ return Math.exp((+s||0)*1.35); }
+
+function itemsCard(host, gi, typeSelect){
+  const g = MODEL.groups[gi];
+  const numeric = g.type.startsWith('matrix-num');
+  let mode = state.mode[g.gkey] || 'hist';
+  if(mode==='div' && !numeric) mode='prop';
+  const card = el('div','card wide '+kcls(g.kind));
+  card.dataset.gk = g.gkey;
+  const head = el('div','card-head');
+  head.append(el('div','q-nr', g.nr));
+  const tools=el('div','hdr-tools');
+  const sw=el('div','modesw');
+  const MODES = numeric ? [['hist','Verteilung'],['prop','Proportionen'],['div','Analyse']]
+                        : [['hist','Verteilung'],['prop','Proportionen']];
+  MODES.forEach(([m,l])=>{
+    const b=el('button',null,l); b.type='button'; b.setAttribute('aria-pressed',String(mode===m));
+    b.onclick=()=>{ state.mode[g.gkey]=m; keepPlace(g.gkey,()=>{ rebuildViews(); render(); }); }; sw.append(b);
+  });
+  tools.append(sw);
+  if(typeSelect) tools.append(typeSelect);
+  head.append(tools); head.append(el('h3',null,g.title)); card.append(head);
+  const base=el('div','base'); card.append(base);
+
+  const dimKeys = g.items.map((it,ii)=>'g'+gi+'_'+ii);
+  const shared = {max:1};
+  updaters.push(()=>{
+    let m=1;
+    dimKeys.forEach(k=>{ const d=MODEL.dims[k]; const cb={};
+      basis().forEach(r=>d.get(r).forEach(v=>{ if(v!==KA) cb[v]=(cb[v]||0)+1; }));
+      Object.values(cb).forEach(x=>{ if(x>m) m=x; }); });
+    shared.max=m;
+  });
+
+  const catsAll = MODEL.dims[dimKeys[0]].opts.filter(o=>o!==KA);
+  const colors = numeric ? divColors(catsAll.length) : catColors(catsAll.length);
+  const nums = catsAll.map(Number);
+  const sLo = numeric ? Math.min.apply(null,nums) : 0, sHi = numeric ? Math.max.apply(null,nums) : 0;
+  const sMid = (sLo+sHi)/2, sH = ((sHi-sLo)/2)||1;
+  const ctx = {gkey:g.gkey, painters:[]};
+  const ord = itemOrder(g, gi);
+
+  /* Legende: ein Klick auf eine Stufe filtert sie in allen Zeilen der Matrix. */
+  const leg = el('div','plegend');
+  const lvs = catsAll.map((v,i)=>{
+    const b=el('button','lv'); b.type='button';
+    const ic=el('i'); ic.style.background=colors[i];
+    b.append(ic, document.createTextNode(numeric? v : short(v,22)));
+    b.title = (numeric?'Stufe '+v:short(v,40))+' in allen Zeilen filtern – zeigt die Personen, die hier überall gleich geantwortet haben';
+    b.onclick=()=>toggleAll(dimKeys, v);
+    leg.append(b); return {v,b};
+  });
+  if(mode==='prop'){ const sk=el('span'); const ik=el('i'); ik.style.background='var(--axis)';
+    sk.append(ik, document.createTextNode('ohne Angabe')); leg.append(sk); }
+  if(mode==='div'){ const sm=el('span');
+    sm.append(el('i','lm'), document.createTextNode('Ø-Abweichung von der Skalenmitte · 95 %-KI · immer alle Stimmen · Achse: 0 = Mitte'));
+    leg.append(sm); }
+  if(mode==='prop'){
+    const sk=el('div','skew');
+    sk.append(el('span',null,'◀'));
+    const rg=el('input'); rg.type='range'; rg.min='-1'; rg.max='1'; rg.step='0.02';
+    rg.value=String(state.skew[g.gkey]||0);
+    rg.title='Mitte der Verteilung verschieben: nach links dehnt die linke Seite, nach rechts die rechte. Doppelklick stellt die lineare Darstellung wieder her.';
+    rg.setAttribute('aria-label','Verteilung dehnen');
+    sk.append(rg); sk.append(el('span',null,'▶'));
+    const val=el('b'); sk.append(val);
+    const show=()=>{ const v=+rg.value; val.textContent = Math.abs(v)<0.02 ? 'linear' : (v>0?'+':'')+Math.round(v*100)+''; };
+    let raf=0;
+    const apply=()=>{ state.skew[g.gkey]=+rg.value; show();
+      if(!raf) raf=requestAnimationFrame(()=>{ raf=0; ctx.painters.forEach(f=>f()); }); };
+    rg.oninput=apply; rg.ondblclick=()=>{ rg.value='0'; apply(); };
+    show(); leg.append(sk);
+  }
+  if(numeric && g.items.length>1){
+    const on=!!state.msort[g.gkey];
+    const b=el('button','lsort','nach Ø sortieren'); b.type='button';
+    b.setAttribute('aria-pressed',String(on));
+    b.title='Aus: Reihenfolge des Fragebogens (für validierte Skalen die richtige). Ein: absteigend nach Mittelwert.';
+    b.onclick=()=>{ state.msort[g.gkey]=!on; keepPlace(g.gkey,()=>{ rebuildViews(); render(); }); };
+    leg.append(b);
+  }
+  card.append(leg);
+  updaters.push(()=>{
+    lvs.forEach(({v,b})=>{
+      const n=dimKeys.filter(k=>state.filters[k] && state.filters[k].has(v)).length;
+      b.dataset.st = n===0 ? '' : (n===dimKeys.length ? 'all' : 'some');
+    });
+  });
+
+  if(mode==='div'){
+    const box=el('div','dvbox'); card.append(box);
+    const zl=el('div','zline'); box.append(zl);
+    const dctx={rows:[]};
+    ord.forEach(ii=>divBlock(box, dimKeys[ii], g.items[ii].label||g.title, colors, dctx));
+    const axr=el('div','dvr'), axin=el('div','dvaxis'); axr.append(axin, el('div','dvcap'));
+    box.append(axr);
+    updaters.push(()=>{
+      let mb=0, ma=0;
+      dctx.rows.forEach(R=>{ if(!R.on) return;
+        mb=Math.max(mb, R.below, -(R.u||0), -(R.u1||0));
+        ma=Math.max(ma, R.above,  (R.u||0),  (R.u2||0)); });
+      if(!(mb+ma>0)){ mb=0.5; ma=0.5; }
+      const W=mb+ma, zf=mb/W;
+      box.style.setProperty('--zf', zf);
+      dctx.rows.forEach(R=>R.place(W,zf));
+      axin.textContent='';
+      let step=1; const span=(mb+ma)*sH;
+      for(const c2 of [1,2,5,10,20,25,50,100,250,500,1000]){ step=c2; if(span/c2<=12) break; }
+      for(let t=Math.ceil((-mb*sH-1e-9)/step)*step; t<=ma*sH+1e-9; t+=step){
+        const f=(100*(zf + (t/sH)/W))+'%';
+        const tk=el('div','t'); tk.style.left=f; axin.append(tk);
+        const lb=el('div','l'+(t===0?' z':''), t===0?'0':(t>0?'+':'−')+Math.abs(t));
+        lb.style.left=f; axin.append(lb);
+      }
+    });
+  } else if(mode==='prop'){
+    const box=el('div'); card.append(box);
+    ord.forEach((ii,k)=>propBlock(box, dimKeys[ii], g.items[ii].label||g.title, numeric, colors, k===0, ctx));
+  } else {
+    const grid=el('div'); grid.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px';
+    card.append(grid);
+    ord.forEach(ii=>{
+      const it=g.items[ii];
+      const m=(it.label||'').match(/^(.*?)\s+(?:vs\.?|versus|\/|–|-)\s+(.*)$/);
+      const box=el('div'); grid.append(box);
+      histBlock(box, dimKeys[ii], m?m[1]:(it.label||g.title), m?m[2]:'', numeric, shared, colors);
+    });
+  }
+  host.append(card);
+  updaters.push(()=>{
+    base.textContent =
+      mode==='div' ? 'Balken = 100 % der Antworten, an der Skalenmitte '+de2(sMid)+' ausgerichtet · farbig = Anteil der aktuellen Auswahl · rechts: Ø-Abweichung und Roh-Ø aller Stimmen, darunter beantwortet in der Auswahl'
+    : mode==='prop' ? 'Balkenbreite = Gesamtverteilung der Antworten (immer 100 %), farbig = Anteil der aktuellen Auswahl · rechts: Antworten gegenüber „ohne Angabe“'
+    : 'Alle Zeilen im gleichen Maßstab (höchster Wert: '+shared.max+')';
+  });
+}
+
+function textCard(host, gi, typeSelect){
+  const g=MODEL.groups[gi]; const dimKey='g'+gi; const d=MODEL.dims[dimKey];
+  const YES='hat geantwortet';
+  const card=el('div','card '+kcls(g.kind));
+  card.dataset.gk = g.gkey;
+  const head=el('div','card-head');
+  head.append(el('div','q-nr',g.nr));
+  const tools=el('div','hdr-tools');
+  if(typeSelect) tools.append(typeSelect);
+  head.append(tools); head.append(el('h3',null,g.title)); card.append(head);
+
+  /* Eine Leiste für beide Seiten: beantwortet in der Akzentfarbe, ohne Angabe dunkelgrau. */
+  const wrap=el('div','split');
+  const labs=el('div','splitlab');
+  const mk=(txt,align)=>{
+    const b=el('button',align); b.type='button';
+    const tk=el('span','tick','✓'); const nm=el('span','nm',txt);
+    const n=el('b'); const p=el('span','p');
+    if(align==='r'){ b.append(nm,n,p,tk); } else { b.append(tk,nm,n,p); }
+    labs.append(b); return {b,n,p};
+  };
+  const lYes=mk(YES,'l'), lNo=mk('keine Angabe','r');
+  wrap.append(labs);
+  const bar=el('div','splitbar');
+  const segYes=el('button','sseg'); segYes.type='button'; const fYes=el('i'); segYes.append(fYes);
+  const segNo=el('button','sseg no'); segNo.type='button'; const fNo=el('i'); segNo.append(fNo);
+  bar.append(segYes,segNo); wrap.append(bar); card.append(wrap);
+  segYes.onclick=lYes.b.onclick=()=>toggle(dimKey,YES);
+  segNo.onclick=lNo.b.onclick=()=>toggle(dimKey,KA);
+
+  const prev=el('div'); prev.style.cssText='margin-top:10px;display:flex;flex-direction:column;gap:5px'; card.append(prev);
+  const more=el('button','isolate','alle Freitexte ansehen →'); more.onclick=()=>setView('texte'); card.append(more);
+  host.append(card);
+  updaters.push(()=>{
+    const {cb,cs,B,S}=counts(dimKey);
+    const act=state.filters[dimKey];
+    const tot=Math.max(1,cb[YES]+cb[KA]);
+    const set=(seg,fill,lab,key,val)=>{
+      seg.style.flex='0 0 '+(100*cb[key]/tot)+'%';
+      seg.style.display = cb[key] ? 'block':'none';
+      fill.style.width = cb[key] ? (100*cs[key]/cb[key])+'%' : '0%';
+      seg.dataset.sel = act&&act.has(key) ? '1':'0';
+      lab.b.dataset.sel = act&&act.has(key) ? '1':'0';
+      lab.n.textContent = cs[key];
+      lab.p.textContent = pct(cs[key],S.length);
+      lab.b.dataset.zero = cs[key]===0 ? '1':'0';
+      const tt='<b>'+esc(val)+'</b><br>'+cs[key]+' in der Auswahl · '+cb[key]+' insgesamt ('+pct(cb[key],tot)+')';
+      seg.onmouseenter=ev=>tip(ev,tt); seg.onmousemove=move; seg.onmouseleave=untip;
+    };
+    set(segYes,fYes,lYes,YES,'hat geantwortet');
+    set(segNo,fNo,lNo,KA,'keine Angabe');
+    prev.innerHTML='';
+    S.filter(r=>d.textCols.some(h=>r[h]!=='')).slice(0,3).forEach(r=>{
+      const t=d.textCols.map(h=>r[h]).filter(Boolean).join(' · ');
+      const q=el('div',null,'„'+maskMail(short(t,90))+'“');
+      q.style.cssText='font-size:12px;color:var(--text-2);line-height:1.4;border-left:2px solid var(--ghost);padding-left:8px';
+      prev.append(q);
+    });
+  });
+}
+
+/* Reihenfolge der Antworten per Hand ändern – an der ganzen Zeile ziehen.
+   Gilt nur für die aktuelle Datei und wirkt überall, wo diese Frage vorkommt. */
+function applyOrder(k){
+  const o=state.order[k], d=MODEL.dims[k];
+  if(!o || !d || !d.opts) return;
+  d.opts = o.filter(x=>d.opts.includes(x)).concat(d.opts.filter(x=>!o.includes(x)));
+}
+function makeSortable(ul, dimKey){
+  let drag=null;
+  const onMove=ev=>{
+    if(!drag) return;
+    if(!drag.active){
+      if(Math.abs(ev.clientY-drag.y0)<4 && Math.abs(ev.clientX-drag.x0)<4) return;
+      const li=drag.li;
+      const ph=document.createElement('li');
+      ph.className='ph'; ph.style.height=drag.h+'px';
+      ul.insertBefore(ph, li);
+      li.classList.add('drag');
+      li.style.position='fixed'; li.style.left=drag.left+'px'; li.style.top=drag.top+'px';
+      li.style.width=drag.w+'px'; li.style.zIndex='90';
+      drag.ph=ph; drag.active=true;
+      document.body.style.cursor='grabbing'; document.body.style.userSelect='none';
+    }
+    drag.li.style.top=(drag.top+(ev.clientY-drag.y0))+'px';
+    const mid=drag.top+(ev.clientY-drag.y0)+drag.h/2;
+    const after=[...ul.children].find(c2=>{
+      if(c2===drag.li || c2===drag.ph || c2.hidden) return false;
+      const r=c2.getBoundingClientRect();
+      return mid < r.top+r.height/2;
+    });
+    if(after) ul.insertBefore(drag.ph, after); else ul.append(drag.ph);
+  };
+  const onUp=()=>{
+    window.removeEventListener('pointermove', onMove);
+    window.removeEventListener('pointerup', onUp);
+    if(!drag) return;
+    if(drag.active){
+      ul.insertBefore(drag.li, drag.ph); drag.ph.remove();
+      drag.li.classList.remove('drag'); drag.li.removeAttribute('style');
+      document.body.style.cursor=''; document.body.style.userSelect='';
+      ul.__noClick=true; setTimeout(()=>{ ul.__noClick=false; },0);
+      state.order[dimKey]=[...ul.children].map(c2=>c2.dataset.opt);
+      applyOrder(dimKey);
+      render();
+    }
+    drag=null;
+  };
+  ul.addEventListener('pointerdown', ev=>{
+    if(ev.button!==0 || ev.pointerType==='touch') return;
+    const li=ev.target.closest('li');
+    if(!li || li.parentElement!==ul) return;
+    const r=li.getBoundingClientRect();
+    drag={li, y0:ev.clientY, x0:ev.clientX, top:r.top, left:r.left, w:r.width, h:r.height, active:false};
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+  });
+}
+
+function typeSelector(key, current, choices){
+  if(choices.length<2) return null;
+  const s=el('select','tiny');
+  choices.forEach(c=>{ const o=el('option',null,c.l); o.value=c.v; s.append(o); });
+  s.value=current; s.title='Auswertungstyp manuell ändern';
+  s.onchange=()=>{ state.override[key]=s.value; state.filters={}; keepPlace(key,()=>{ rebuildViews(); render(); }); };
+  return s;
+}
+
+/* ============================================================
+   5b. Filter-Bubbles in der Filterleiste (einstufig, zweistöckig)
+   ============================================================ */
+let openQF=null;
+function closeQF(){ if(openQF){ openQF.hidden=true; openQF=null; } }
+function placePanel(btn, panel){
+  panel.style.visibility='hidden'; panel.hidden=false;
+  const r=btn.getBoundingClientRect(), w=panel.offsetWidth, h=panel.offsetHeight;
+  let x=r.left, y=r.bottom+6;
+  if(x+w>innerWidth-10) x=Math.max(10, innerWidth-10-w);
+  if(y+h>innerHeight-10) y=Math.max(10, r.top-6-h);
+  panel.style.left=x+'px'; panel.style.top=y+'px'; panel.style.visibility='visible';
+}
+function filterPill(host, dimKey, always){
+  const d=MODEL.dims[dimKey];
+  const wrap=el('div','qf'); wrap.dataset.kind=d.kind;
+  /* Reihenfolge in der Leiste: Zähler, dann gesetzte Frage-Filter, dann Attribute und Metadaten */
+  wrap.style.order = (d.kind==='frage' || dimKey==='pid') ? '1' : '2';
+  const btn=el('div','qfbtn'); btn.setAttribute('role','button'); btn.tabIndex=0;
+  const txt=el('span','txt'); const t1=el('span','t1'); const t2=el('span','t2'); txt.append(t1,t2);
+  const car=el('span','car','▾');
+  const xb=el('button','icobtn x'); xb.type='button'; xb.setAttribute('aria-label','Filter entfernen'); xb.hidden=true;
+  xb.title='Filter entfernen';
+  xb.onclick=ev=>{ ev.stopPropagation(); clearDim(dimKey); };
+  btn.append(txt,car,xb);
+  t1.textContent = (d.group && d.group.nr && d.group.nr!==d.label) ? d.group.nr+' · '+d.label : d.label;
+  btn.title = d.full || d.label;
+  const panel=el('div','qfpanel'); panel.hidden=true;
+  panel.append(el('h4',null, d.full||d.label));
+  const sub=el('div','sub2'); const subt=el('span');
+  const resetL=el('button',null,'zurücksetzen'); resetL.onclick=e=>{ e.stopPropagation(); clearDim(dimKey); };
+  sub.append(subt,resetL); panel.append(sub);
+  const list=el('ul','qflist'); panel.append(list);
+  let items=null;
+  function buildList(){
+    if(items) return;
+    items = d.opts.map(opt=>{
+      const li=el('li','qfitem');
+      const cb=el('input'); cb.type='checkbox';
+      const mid=el('div'); const l=el('div','l', opt===KA?'keine Angabe':maskMail(opt)); l.title=opt;
+      const t=el('div','t'); const gi2=el('i','g'); const fi=el('i','f'); t.append(gi2,fi);
+      mid.append(l,t);
+      const n=el('div','n'); const nb=el('span'); const ne=el('em'); n.append(nb,ne);
+      li.append(cb,mid,n);
+      li.onclick=e=>{ e.preventDefault(); e.stopPropagation(); toggle(dimKey,opt); };
+      list.append(li);
+      return {opt,li,cb,gi2,fi,nb,ne};
+    });
+  }
+  wrap.append(btn,panel); host.append(wrap);
+  btn.onclick=e=>{
+    e.stopPropagation();
+    const willOpen = panel.hidden;
+    closeQF();
+    if(willOpen){ buildList(); refreshList(); placePanel(btn,panel); openQF=panel; }
+  };
+  btn.onkeydown=e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); btn.click(); } };
+  panel.onclick=e=>e.stopPropagation();
+  function refreshList(){
+    if(!items) return;
+    const {cb,cs,B,S}=counts(dimKey);
+    const act=state.filters[dimKey];
+    subt.textContent = S.length+' von '+B.length+' Teilnehmenden';
+    resetL.hidden = !(act&&act.size);
+    const max=Math.max(1,...d.opts.map(o=>cb[o]));
+    items.forEach(({opt,li,cb:box,gi2,fi,nb,ne})=>{
+      li.hidden = cb[opt]===0 && cs[opt]===0 && !(act&&act.size);
+      box.checked = !!(act&&act.has(opt));
+      gi2.style.width=barW(cb[opt],max,7); fi.style.width=barW(cs[opt],max,7);
+      nb.textContent=cs[opt]; ne.textContent=pct(cs[opt],S.length);
+    });
+  }
+  updaters.push(()=>{
+    const act=state.filters[dimKey];
+    const n=act?act.size:0;
+    wrap.hidden = !always && !n;
+    btn.dataset.on = n? '1':'0';
+    car.hidden = !!n; xb.hidden = !n;
+    if(n===1){ const v=[...act][0]; t2.textContent = dimKey==='pid' ? 'ID '+v : (v===KA?'keine Angabe':maskMail(v)); }
+    else if(n>1) t2.textContent = n+' ausgewählt';
+    else t2.textContent = '—';
+    t2.className = 't2'+(n?'':' off');
+    if(!panel.hidden) refreshList();
+  });
+}
+/* Erster Bubble: Datensatz-Zähler mit Ausblenden-Funktion
+   Format:  <Auswahl blau>/<Gesamt grau><-Ausgeblendet rot>   [⊖] */
+function countPill(host){
+  const wrap=el('div','qf cnt'); wrap.dataset.kind='meta'; wrap.style.order='0';
+  const btn=el('div','qfbtn');
+  const nums=el('span','cntnums');
+  const cur=el('b','cur'); const tot=el('span','tot'); const neg=el('button','neg');
+  neg.type='button'; neg.title='Ausgeblendete Datensätze wieder in die Auswertung aufnehmen';
+  neg.onclick=e=>{ e.stopPropagation(); state.excluded.clear(); render(); };
+  nums.append(cur,tot,neg);
+  const minus=el('button','icobtn minus'); minus.type='button';
+  minus.onclick=e=>{
+    e.stopPropagation();
+    sel().forEach(r=>state.excluded.add(String(r.__id)));
+    state.filters={};
+    render();
+  };
+  btn.append(nums,minus); wrap.append(btn); host.append(wrap);
+  updaters.push(()=>{
+    const B=basis(), S=sel();
+    const pool=MODEL.rows.filter(r=>!state.trust || (!r.__leer && !r.__test));
+    const hidden=pool.filter(r=>state.excluded.has(String(r.__id))).length;
+    const showCur = S.length!==pool.length;
+    cur.textContent = showCur ? S.length : '';
+    cur.hidden = !showCur;
+    tot.textContent = showCur ? '\u2009/\u2009'+pool.length : String(pool.length);
+    tot.className = 'tot'+(showCur?'':' solo');
+    neg.textContent = hidden ? '\u2212'+hidden : '';
+    neg.hidden = !hidden;
+    const canHide = hasFilter() && S.length>0 && S.length<B.length;
+    minus.hidden = !canHide;
+    minus.title = canHide ? 'Die '+S.length+' Datensätze der aktuellen Auswahl aus allen Auswertungen ausblenden und den Filter zurücksetzen' : '';
+    btn.title = pool.length+' Datensätze in der Basis'+(hidden?', davon '+hidden+' ausgeblendet':'')+(showCur?' · '+S.length+' in der aktuellen Auswahl':'');
+  });
+}
+addEventListener('scroll', e=>{ if(openQF && !(e.target && e.target.closest && e.target.closest('.qfpanel'))) closeQF(); }, true);
+document.addEventListener('click',closeQF);
+</script>
+<script>
+/* ============================================================
+   6. Ansichten aufbauen
+   ============================================================ */
+const TABS = [
+  ['fragen','Fragen'], ['zeit','Zeitverlauf & Qualität'],
+  ['sankey','Flüsse (Sankey)'], ['texte','Freitexte'], ['tabelle','Einzelantworten']
+];
+/* Jede Ansicht merkt sich ihre Scrollposition: beim Zurückwechseln steht man
+   wieder dort, wo man war, statt oben auf der Seite. */
+const scrollMem={};
+function setView(v){
+  if(v!==state.view) scrollMem[state.view]=window.scrollY;
+  state.view=v; tipClear();
+  document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.view===v)));
+  TABS.forEach(([k])=>document.getElementById('view-'+k).hidden = k!==v);
+  render();
+  const y=scrollMem[v]||0;
+  const back=()=>{ if(Math.abs(window.scrollY-y)>1) window.scrollTo(0,y); };
+  back(); requestAnimationFrame(()=>{ back(); requestAnimationFrame(back); });
+}
+function buildTabs(){
+  const n=document.getElementById('tabs'); n.innerHTML='';
+  TABS.forEach(([k,l])=>{
+    const b=el('button',null,l); b.dataset.view=k; b.setAttribute('role','tab');
+    b.setAttribute('aria-selected',String(k===state.view));
+    b.onclick=()=>setView(k); n.append(b);
+  });
+}
+const CH = {single:'Einfachauswahl', text:'Freitext', 'matrix-num':'Skala / Zahlenmatrix', 'matrix-cat':'Kategorien-Matrix', multi:'Mehrfachauswahl'};
+function rebuildViews(){
+  tipClear();
+  updaters=[];
+  buildModel(MODEL.raw.headers, MODEL.raw.rows, MODEL.raw.file);
+  document.getElementById('cards').innerHTML='';
+  document.getElementById('view-zeit').innerHTML='';
+  document.getElementById('quick').innerHTML='';
+  // --- Fragen ---
+  const host=document.getElementById('cards');
+  let grid=null;
+  const newGrid=()=>{ grid=el('div','grid'); host.append(grid); return grid; };
+  newGrid();
+  MODEL.groups.forEach((g,gi)=>{
+    if(g.kind!=='frage') return;
+    const isItems = ['matrix-num','matrix-numwide','matrix-cat'].includes(g.type);
+    const choices = isItems || (g.items&&g.items.length>1)
+      ? [{v:'matrix-num',l:CH['matrix-num']},{v:'matrix-cat',l:CH['matrix-cat']},{v:'multi',l:CH.multi}]
+      : [{v:'single',l:CH.single},{v:'text',l:CH.text}];
+    const ts = typeSelector(g.gkey, isItems? (g.type==='matrix-cat'?'matrix-cat':'matrix-num') : g.type, choices);
+    if(isItems){ itemsCard(host, gi, ts); newGrid(); }
+    else if(g.type==='text'||g.type==='matrix-text'){ textCard(grid, gi, ts); }
+    else if(g.type==='multi'){ barCard(grid,'g'+gi,{typeLabel:'Mehrfachauswahl', multi:true, typeSelect:ts, sortable:true}); }
+    else { barCard(grid,'g'+gi,{typeLabel:'Einfachauswahl', typeSelect:ts, sortable:true}); }
+  });
+  // --- Filter-Bubbles: Attribute, Metadaten und (bei Auswahl) Fragen ---
+  const qh=document.getElementById('quick');
+  const HIDE_META = ['m_dauer','m_quote','m_tag'];
+  /* Ein Attribut oder Metadatenfeld bekommt nur dann einen Filter, wenn es in der
+     Basis mindestens zwei verschiedene echte Werte hat – leere Zellen zählen nicht. */
+  const varied = k => {
+    const d2=MODEL.dims[k], s=new Set();
+    basis().forEach(r=>d2.get(r).forEach(v=>{ if(v!==KA && v!=='') s.add(v); }));
+    return s.size>1;
+  };
+  const always = MODEL.dimOrder.filter(k=>{
+    const d2=MODEL.dims[k];
+    if(d2.hidden) return false;
+    if(d2.kind==='attribut') return varied(k);
+    return d2.kind==='meta' && !HIDE_META.includes(k) && varied(k);
+  });
+  MODEL.pillDims = always;
+  const rest = MODEL.dimOrder.filter(k=>!always.includes(k) && !MODEL.dims[k].hidden);
+  countPill(qh);
+  always.forEach(k=>filterPill(qh,k,true));
+  rest.forEach(k=>filterPill(qh,k,false));
+  filterPill(qh,'pid',false);
+  buildZeit();
+  buildSankeyControls();
+  layoutMasonry();
+}
+function sectHead(t,color,sub){
+  const d=el('div','secthead');
+  const dot=el('div','dot'); dot.style.background=color; d.append(dot);
+  d.append(el('h2',null,t)); d.append(el('p',null,sub)); return d;
+}
+
+/* ============================================================
+   7. Zeitverlauf & Qualität
+   ============================================================ */
+function buildZeit(){
+  const host=document.getElementById('view-zeit');
+  if(MODEL.dims.m_tag){
+    const p=el('div','panel');
+    p.append(el('h3',null,'Teilnahmen im Zeitverlauf'));
+    p.append(el('p','hint','Ein Balken je Tag · anklicken, um auf diesen Tag zu filtern'));
+    const tl=el('div','tl'); const ax=el('div','tlaxis'); p.append(tl,ax); host.append(p);
+    const d=MODEL.dims.m_tag;
+    const days=d.opts.filter(o=>o!==KA);
+    const cells=days.map(day=>{
+      const c=el('button','tlcol'); c.type='button';
+      const bar=el('div','tlbar'); const gh=el('div','g'); const f=el('div','f'); bar.append(gh,f);
+      const n=el('div'); n.style.cssText='font-size:9.5px;color:var(--text-3);text-align:center;min-height:12px';
+      c.append(n,bar); c.onclick=()=>toggle('m_tag',day); tl.append(c);
+      const s=el('span',null, day.slice(8,10)+'.'+day.slice(5,7)+'.'); ax.append(s);
+      return {day,c,gh,f,n};
+    });
+    updaters.push(()=>{
+      const B=basis(), S=sel();
+      const cb={},cs={}; days.forEach(d2=>{cb[d2]=0;cs[d2]=0;});
+      B.forEach(r=>{ if(r.__tag in cb) cb[r.__tag]++; });
+      S.forEach(r=>{ if(r.__tag in cs) cs[r.__tag]++; });
+      const max=Math.max(1,...days.map(d2=>cb[d2]));
+      const act=state.filters.m_tag;
+      cells.forEach(({day,c,gh,f,n})=>{
+        gh.style.height=(100*cb[day]/max)+'%'; f.style.height=(100*cs[day]/max)+'%';
+        n.textContent=cs[day]||''; c.dataset.sel=act&&act.has(day)?'1':'0';
+        c.onmouseenter=e=>tip(e,'<b>'+day.split('-').reverse().join('.')+'</b><br>'+cs[day]+' in der Auswahl · '+cb[day]+' insgesamt');
+        c.onmousemove=move; c.onmouseleave=untip;
+      });
+    });
+  }
+  const qa=el('div','grid'); host.append(qa);
+  if(MODEL.dims.m_dauer) barCard(qa,'m_dauer',{typeLabel:'Metadaten'});
+  if(MODEL.dims.m_quote) barCard(qa,'m_quote',{typeLabel:'Metadaten'});
+  const pages=MODEL.meta.pages;
+  if(pages && pages.length){
+    const p=el('div','panel');
+    p.append(el('h3',null,'Seiten: Erreichte Teilnehmende und Verweildauer'));
+    p.append(el('p','hint','„Erreicht“ = auf dieser oder einer späteren Seite wurde Zeit verbracht · Median der Sekunden je Seite'));
+    const f=el('div','funnel'); p.append(f); host.append(p);
+    const steps=pages.map((pg,i)=>{
+      const row=el('div','fstep');
+      row.append(el('div',null,'Seite '+(pg.no||(i+1))));
+      const fb=el('div','fb'); const bar=el('i'); fb.append(bar); row.append(fb);
+      const m=el('div','fm'); row.append(m); f.append(row);
+      return {pg,i,bar,m,row};
+    });
+    updaters.push(()=>{
+      const S=sel();
+      const val=(r,i)=>toNum(r[pages[i].h]||0);
+      const reach=i=>S.filter(r=>pages.some((p2,j)=>j>=i && val(r,j)>0)).length;
+      const tot=Math.max(1,S.length);
+      steps.forEach(s=>{
+        const n=reach(s.i);
+        const ds=S.map(r=>val(r,s.i)).filter(x=>x>0).sort((a,b)=>a-b);
+        const med=ds.length? ds[Math.floor(ds.length/2)] : 0;
+        s.bar.style.width=(100*n/tot)+'%';
+        s.m.textContent = n+' erreicht'+(med?' · Median '+de(Math.round(med))+' s':'');
+        s.row.onmouseenter=e=>tip(e,'<b>Seite '+(s.pg.no||(s.i+1))+'</b><br>'+n+' von '+S.length+' erreicht ('+pct(n,S.length)+')');
+        s.row.onmousemove=move; s.row.onmouseleave=untip;
+      });
+    });
+  }
+  if(!host.children.length) host.append(el('div','empty','Dieser Export enthält keine Zeit- oder Qualitätsfelder.'));
+}
+
+/* ============================================================
+   8. Sankey
+   ============================================================ */
+function skDims(){ return MODEL.dimOrder.filter(k=>{ const d=MODEL.dims[k]; return !d.hidden && !d.isText; }); }
+const isMulti = k => { const d=MODEL.dims[k]; return !!(d.group && d.group.type==='multi'); };
+function buildSankeyLegend(){
+  const leg=document.getElementById('leg2'); leg.innerHTML='';
+  const a=el('span'); a.innerHTML='<span class="sw" style="background:var(--c-frage)"></span>aktuelle Auswahl';
+  const b=el('span'); b.innerHTML='<span class="sw" style="background:var(--ghost)"></span>alle Teilnehmenden';
+  leg.append(a,b);
+  const p2=el('button','pctbtn','%'); p2.type='button';
+  p2.setAttribute('aria-pressed', String(!!state.skPct));
+  p2.title='Raten-Modus: ankommende Bänder teilen einen Knoten nach dem Anteil ihrer Herkunftsgruppe auf statt nach Personenzahl – so werden unterschiedlich große Gruppen vergleichbar';
+  p2.setAttribute('aria-label','Raten-Modus ein- oder ausschalten');
+  p2.onclick=()=>{ state.skPct=!state.skPct; buildSankeyLegend(); renderFlowView(); };
+  leg.append(p2);
+}
+function buildSankeyControls(){
+  buildSankeyLegend();
+  const host=document.getElementById('skCtl'); host.innerHTML='';
+  const dims=skDims();
+  const def=dims.filter(k=>MODEL.dims[k].kind==='frage' && !isMulti(k));
+  if(!state.stageCount){
+    state.stages=[ def[0]||dims[0]||'', def[1]||dims[1]||'', '', '' ];
+    state.stageCount=2;
+  }
+  for(let i=0;i<state.stageCount;i++){
+    const c=el('div','ctl'); c.append(el('label',null,'Stufe '+(i+1)));
+    const s=el('select'); s.id='stage'+i;
+    if(i>1){ const o=el('option',null,'— keine —'); o.value=''; s.append(o); }
+    dims.forEach(k=>{ const o=el('option',null, short((MODEL.dims[k].group?MODEL.dims[k].group.nr+' · ':'')+MODEL.dims[k].label,44)+(isMulti(k)?'  (Mehrfach)':'')); o.value=k; o.title=MODEL.dims[k].full; s.append(o); });
+    s.value=state.stages[i]||'';
+    s.onchange=()=>{ state.stages[i]=s.value; renderFlowView(); };
+    c.append(s); host.append(c);
+  }
+  if(state.stageCount<4){
+    const b=el('button','stagebtn','+ Stufe'); b.type='button';
+    b.title='Eine weitere Stufe hinzufügen';
+    b.onclick=()=>{ const dims2=skDims();
+      state.stages[state.stageCount]=state.stages[state.stageCount]||dims2[Math.min(state.stageCount,dims2.length-1)]||'';
+      state.stageCount++; buildSankeyControls(); renderFlowView(); };
+    host.append(b);
+  }
+  if(state.stageCount>2){
+    const b=el('button','stagebtn','– Stufe'); b.type='button';
+    b.title='Letzte Stufe entfernen';
+    b.onclick=()=>{ state.stageCount--; state.stages[state.stageCount]=''; buildSankeyControls(); renderFlowView(); };
+    host.append(b);
+  }
+}
+function renderFlowView(){ drawSankey(); }
+
+function drawSankey(){
+  const svg=document.getElementById('sankey');
+  const stages=state.stages.filter(k=>k&&MODEL.dims[k]);
+  svg.innerHTML='';
+  const note=document.getElementById('sk-note');
+  if(stages.length<2){ note.textContent='Mindestens zwei Stufen auswählen.'; return; }
+  const W=Math.max(600, svg.parentElement.clientWidth-4);
+  const padL=10,padR=10,top=30,bottom=10,nodeW=13;
+  const B=basis(), S=sel(), total=B.length||1;
+  const colsN=stages.map(k=>{
+    const d=MODEL.dims[k]; const cnt={};
+    B.forEach(r=>d.get(r).forEach(v=>cnt[v]=(cnt[v]||0)+1));
+    const order=(d.opts||[]).filter(o=>cnt[o]);
+    Object.keys(cnt).forEach(o=>{ if(!order.includes(o)) order.push(o); });
+    return order.map(o=>({key:k,val:o,nB:cnt[o],nS:0}));
+  });
+  colsN.forEach((col,ci)=>{ const d=MODEL.dims[stages[ci]];
+    S.forEach(r=>d.get(r).forEach(v=>{ const n=col.find(x=>x.val===v); if(n) n.nS++; })); });
+  const maxNodes=Math.max(...colsN.map(c=>c.length));
+  /* Höhe wächst mit der Zahl der Knoten, bleibt aber innerhalb des Fensters
+     (abzüglich der eingerasteten Filterleiste) und unter einer festen Obergrenze. */
+  const gap = maxNodes>18 ? 3 : maxNodes>14 ? 4 : maxNodes>9 ? 6 : 10;
+  const barH = (document.getElementById('filterbar')||{offsetHeight:50}).offsetHeight;
+  /* Alles außer der Grafik (Stufen-Auswahl, Legende, Lesehilfe, Abstände) abziehen,
+     damit der gesamte Bereich in das Fenster passt. */
+  const sec = document.getElementById('view-sankey');
+  const chrome = Math.max(0, sec.getBoundingClientRect().height - svg.getBoundingClientRect().height);
+  const vpCap = Math.max(190, (window.innerHeight||800) - barH - chrome - 18);
+  const H = state.skHeight ? Math.max(160, state.skHeight)
+                           : Math.max(190, Math.min(560, vpCap, 24*maxNodes + 70));
+  const avail=Math.max(20, H-top-bottom-gap*(maxNodes-1));
+  /* Kein Mindestmaßstab: bei vielen Teilnehmenden würde er die Spalten weit über
+     die Zeichenfläche hinaus wachsen lassen. */
+  const scale=avail/Math.max(1,total);
+  const pct2=!!state.skPct;
+  colsN.forEach(col=>{
+    const h=col.reduce((a,n)=>a+n.nB*scale,0)+gap*(col.length-1);
+    let y=top+(H-top-bottom-h)/2;
+    col.forEach(n=>{ n.y=y; n.h=Math.max(2,n.nB*scale); n.hS=n.nS*scale; y+=n.h+gap; n.outY=n.y; n.inY=n.y; });
+  });
+  const colX=i=>padL+i*((W-padL-padR-nodeW)/(stages.length-1));
+  colsN.forEach((col,i)=>col.forEach(n=>n.x=colX(i)));
+  const links=[];
+  for(let i=0;i<stages.length-1;i++){
+    const da=MODEL.dims[stages[i]], db=MODEL.dims[stages[i+1]];
+    const map=new Map();
+    B.forEach(r=>da.get(r).forEach(va=>db.get(r).forEach(vb=>{
+      const key=va+'\u0000'+vb; const m=map.get(key)||{va,vb,nB:0,nS:0}; m.nB++; map.set(key,m); })));
+    S.forEach(r=>da.get(r).forEach(va=>db.get(r).forEach(vb=>{ const m=map.get(va+'\u0000'+vb); if(m) m.nS++; })));
+    const arr=[...map.values()];
+    const ia=v=>colsN[i].findIndex(n=>n.val===v), ib=v=>colsN[i+1].findIndex(n=>n.val===v);
+    arr.sort((p,q)=> (ia(p.va)-ia(q.va)) || (ib(p.vb)-ib(q.vb)));
+    arr.forEach(m=>{ const src=colsN[i].find(n=>n.val===m.va), tgt=colsN[i+1].find(n=>n.val===m.vb);
+      m.i=i; m.src=src; m.tgt=tgt;
+      m.rate = src.nB ? m.nB/src.nB : 0;   // Anteil der Herkunftsgruppe, der hierher fließt
+      m.t0 = m.nB*scale;                   // Quellseite: füllt den Quellknoten nach Personenzahl
+    });
+    if(pct2){
+      /* Zielseite: die ankommenden Bänder teilen den Knoten nach ihren Raten auf statt nach
+         Personenzahl. Eine kleine Gruppe, die diese Antwort häufig wählt, bekommt dadurch
+         genauso viel Platz wie eine große mit der gleichen Rate. */
+      const sums=new Map();
+      arr.forEach(m=>sums.set(m.tgt,(sums.get(m.tgt)||0)+m.rate));
+      arr.forEach(m=>{ m.share=m.rate/(sums.get(m.tgt)||1); m.t1=m.share*m.tgt.h; });
+    } else {
+      arr.forEach(m=>{ m.share=m.nB/(m.tgt.nB||1); m.t1=m.nB*scale; });
+    }
+    arr.forEach(m=>{ m.y0=m.src.outY; m.src.outY+=m.t0; links.push(m); });
+    [...arr].sort((p,q)=> (ib(p.vb)-ib(q.vb)) || (ia(p.va)-ia(q.va)))
+      .forEach(m=>{ m.y1=m.tgt.inY; m.tgt.inY+=m.t1; });
+  }
+  const NS='http://www.w3.org/2000/svg';
+  const mk=(t,a)=>{ const e=document.createElementNS(NS,t); for(const k in a) e.setAttribute(k,a[k]); return e; };
+  svg.setAttribute('viewBox','0 0 '+W+' '+H); svg.setAttribute('height',H);
+  const rib=(x0,y0a,y0b,x1,y1a,y1b)=>{ const xm=(x0+x1)/2;
+    return 'M'+x0+','+y0a+' C'+xm+','+y0a+' '+xm+','+y1a+' '+x1+','+y1a+' L'+x1+','+y1b+' C'+xm+','+y1b+' '+xm+','+y0b+' '+x0+','+y0b+' Z'; };
+  links.forEach(m=>{
+    const x0=m.src.x+nodeW, x1=m.tgt.x;
+    const p=mk('path',{d:rib(x0,m.y0,m.y0+m.t0,x1,m.y1,m.y1+m.t1), fill:'var(--ghost)','fill-opacity':.9, stroke:'var(--surface-1)','stroke-width':1});
+    svg.append(p);
+    if(m.nS>0){ const f=m.nS/m.nB;
+      svg.append(mk('path',{d:rib(x0,m.y0,m.y0+m.t0*f,x1,m.y1,m.y1+m.t1*f), fill:'var(--c-frage)','fill-opacity':.62, stroke:'var(--surface-1)','stroke-width':1})); }
+    const hit=mk('path',{d:rib(x0,m.y0,m.y0+m.t0,x1,m.y1,m.y1+m.t1), fill:'transparent', style:'cursor:pointer'});
+    const ka=stages[m.i], kb=stages[m.i+1];
+    const bothSet=()=>{ const sa=state.filters[ka], sb=state.filters[kb];
+      return sa&&sb&&sa.size===1&&sb.size===1&&sa.has(m.va)&&sb.has(m.vb); };
+    hit.addEventListener('click',()=>{
+      if(bothSet()){ delete state.filters[ka]; delete state.filters[kb]; }
+      else { state.filters[ka]=new Set([m.va]); state.filters[kb]=new Set([m.vb]); }
+      render();
+    });
+    hit.addEventListener('mouseenter',e=>{ p.setAttribute('fill','var(--ghost-2)');
+      tip(e,'<b>'+esc(short(m.va,40))+'</b> → <b>'+esc(short(m.vb,40))+'</b>'
+        +'<br><b>'+pct(m.nB,m.src.nB)+'</b> von „'+esc(short(m.va,26))+'“ wählen das'
+        +'<br>'+pct(m.nB,m.tgt.nB)+' von „'+esc(short(m.vb,26))+'“ kommen von hier'
+        +(state.skPct?'<br><b>'+(100*m.share).toLocaleString('de-DE',{maximumFractionDigits:0})+' %</b> des Balkens (Raten-Vergleich)':'')
+        +'<br>'+m.nS+' in der Auswahl · '+m.nB+' Personen insgesamt'
+        +'<br><span style="opacity:.7">'+(bothSet()?'Klicken hebt die Auswahl auf':'Klicken wählt beide Knoten')+'</span>'); });
+    hit.addEventListener('mousemove',move);
+    hit.addEventListener('mouseleave',()=>{ p.setAttribute('fill','var(--ghost)'); untip(); });
+    svg.append(hit);
+  });
+  const colW = stages.length>1 ? (W-padL-padR-nodeW)/(stages.length-1) : W;
+  stages.forEach((k,i)=>{
+    const first=i===0, last=i===stages.length-1;
+    const an = first?'start':(last?'end':'middle');
+    const x = first?colX(i):(last?colX(i)+nodeW:colX(i)+nodeW/2);
+    /* Platzbudget so wählen, dass benachbarte Überschriften sich nicht berühren:
+       randständige wachsen nur nach innen, mittlere nach beiden Seiten. */
+    const room = (stages.length===2 ? colW/2 : colW*2/3) - 12;
+    const full=(MODEL.dims[k].group?MODEL.dims[k].group.nr+' · ':'')+MODEL.dims[k].label;
+    const t=mk('text',{x:x, y:16, class:'stageLbl','text-anchor':an});
+    t.textContent=full; svg.append(t);
+    let s=full;
+    while(s.length>6 && t.getComputedTextLength()>room){ s=s.slice(0,-2); t.textContent=s+'…'; }
+    const tt=mk('title',{}); tt.textContent=full; t.append(tt);
+  });
+  colsN.forEach((col,i)=>col.forEach(n=>{
+    const act=state.filters[n.key]&&state.filters[n.key].has(n.val);
+    const g=mk('g',{style:'cursor:pointer'});
+    g.append(mk('rect',{x:n.x,y:n.y,width:nodeW,height:n.h,rx:3,fill:'var(--ghost)'}));
+    if(n.hS>0) g.append(mk('rect',{x:n.x,y:n.y,width:nodeW,height:Math.max(1.5,n.hS),rx:3,fill:'var(--c-frage)'}));
+    if(act) g.append(mk('rect',{x:n.x-2.5,y:n.y-2.5,width:nodeW+5,height:n.h+5,rx:5,fill:'none',stroke:'var(--c-frage)','stroke-width':2}));
+    const last=i===colsN.length-1, tx=last?n.x-7:n.x+nodeW+7, an=last?'end':'start';
+    const slot=n.h+gap;
+    if(slot>=12){
+      const t1=mk('text',{x:tx,y:Math.max(10,n.y+Math.min(11,n.h/2+4)),class:'lbl','text-anchor':an});
+      t1.textContent=(act?'✓ ':'')+short(n.val===KA?'keine Angabe':maskMail(n.val),32);
+      const sp=mk('tspan',{class:'lblnum'});
+      sp.textContent = '  '+n.nS+(hasFilter()?'/'+n.nB:'');
+      t1.append(sp);
+      g.append(t1);
+    }
+    g.append(mk('rect',{x:n.x-4,y:n.y-4,width:nodeW+8,height:n.h+8,fill:'transparent'}));
+    g.addEventListener('click',()=>toggle(n.key,n.val));
+    const colTot=colsN[i].reduce((a,x)=>a+x.nB,0);
+    g.addEventListener('mouseenter',e=>tip(e,'<b>'+esc(n.val===KA?'keine Angabe':maskMail(n.val))+'</b>'
+      +'<br>'+n.nB+' Personen · '+pct(n.nB,colTot)+' dieser Stufe'
+      +'<br>'+n.nS+' in der Auswahl'+(n.nB?' ('+pct(n.nS,n.nB)+' dieses Knotens)':'')
+      +'<br><span style="opacity:.7">Klicken zum Filtern</span>'));
+    g.addEventListener('mousemove',move); g.addEventListener('mouseleave',untip);
+    svg.append(g);
+  }));
+  const multi=stages.filter(k=>MODEL.dims[k].group&&MODEL.dims[k].group.type==='multi');
+  note.innerHTML = (state.skPct
+    ? '<b>Raten-Modus (%):</b> Die Knoten behalten überall ihre tatsächlichen Größen. Auf der <i>ankommenden</i> Seite teilen die Bänder einen Knoten aber nicht mehr nach Personenzahl auf, sondern nach ihrer Rate – also danach, welcher Anteil der jeweiligen Herkunftsgruppe diese Antwort gewählt hat. Ein Balken zu 60 / 40 heißt damit: die erste Gruppe wählt diese Antwort anderthalbmal so häufig wie die zweite, unabhängig davon, wie groß die Gruppen sind. Die Bänder laufen dadurch konisch zu.'
+    : '<b>Lesehilfe:</b> Knotenhöhe und Banddicke entsprechen überall der Zahl der Personen; große Gruppen dominieren das Bild. Mit dem <b>%</b>-Schalter neben der Legende werden die ankommenden Bänder stattdessen nach Raten aufgeteilt, sodass sich unterschiedlich große Gruppen vergleichen lassen.')
+    + ' Der blaue Anteil ist die aktuelle Auswahl. Ein Knoten filtert auf diesen Wert, ein Band auf genau diese Kombination. Die Höhe lässt sich unten am Griff ziehen, ein Doppelklick stellt die automatische Höhe wieder her.'
+    + (multi.length?' Achtung: eine der Stufen ist eine Mehrfachauswahl – solche Personen laufen durch mehrere Bänder.':'');
+}
+</script>
+<script>
+/* ============================================================
+   9. Kennzahlen, Chips, Freitexte, Tabelle
+   ============================================================ */
+function renderTiles(){
+  const host=document.getElementById('tiles'); const B=basis(), S=sel();
+  const m=MODEL.meta;
+  const t=[['Teilnehmende', S.length, hasFilter()?'von '+B.length+' in der Auswahl':'Datensätze in der Basis']];
+  if(MODEL.dims.m_status){
+    const ab=S.filter(r=>MODEL.dims.m_status.get(r)[0]==='abgeschlossen').length;
+    t.push(['Abgeschlossen', S.length?pct(ab,S.length):'–', ab+' von '+S.length]);
+  }
+  if(m.quote){ const q=S.map(r=>r.__quote).filter(x=>x!=null);
+    t.push(['Ø Antwort-Quote', q.length?de(Math.round(q.reduce((a,b)=>a+b,0)/q.length))+' <small>%</small>':'–','Anteil beantworteter Fragen']); }
+  if(m.dauer){ const d2=S.map(r=>r.__dauer).filter(x=>x!=null&&x>0).sort((a,b)=>a-b);
+    const med=d2.length?d2[Math.floor(d2.length/2)]:0;
+    t.push(['Median-Dauer', med?fmtDur(med):'–', d2.length+' Datensätze mit Zeit']); }
+  host.innerHTML='';
+  t.forEach(([k,v,d])=>{ const c=el('div','tile'); c.append(el('div','k',k));
+    const vv=el('div','v'); vv.innerHTML=v; c.append(vv); c.append(el('div','d',d)); host.append(c); });
+}
+function fmtDur(s){ return s<60 ? Math.round(s)+' s' : Math.floor(s/60)+':'+String(Math.round(s%60)).padStart(2,'0')+' min'; }
+
+function textDims(){ return MODEL.dimOrder.filter(k=>MODEL.dims[k].isText); }
+/* Bearbeitungsdauer je Person: Summe der Seitenzeiten, sonst die Gesamtdauer.
+   Der gemeinsame Maßstab ist das 90.-Perzentil, damit einzelne Ausreißer die
+   Leisten aller anderen nicht zusammenstauchen – sie laufen stattdessen über. */
+function durScale(){
+  const pages=MODEL.meta.pages||[];
+  const tot=r=>{
+    if(pages.length){ const s=pages.reduce((a,p)=>a+toNum(r[p.h]||0),0); if(s>0) return s; }
+    return r.__dauer||0;
+  };
+  const vals=basis().map(tot).filter(x=>x>0).sort((a,b)=>a-b);
+  const p90=vals.length ? vals[Math.min(vals.length-1, Math.round(vals.length*0.9)-1>=0?Math.round(vals.length*0.9)-1:0)] : 0;
+  return {pages, tot, max:p90||0, colors:rampColors(Math.max(1,pages.length))};
+}
+function renderQuotes(){
+  const host=document.getElementById('quotes'); host.innerHTML='';
+  const tds=textDims();
+  if(!tds.length){ host.append(el('div','empty','In diesem Export wurden keine Freitext-Spalten erkannt. Über das kleine Auswahlfeld in einer Fragen-Karte lässt sich eine Frage manuell als Freitext auswerten.')); return; }
+  const ids=new Set(sel().map(r=>String(r.__id)));
+  const B=basis();
+  const DS=durScale();
+  const collapsibles=[];
+  const pill=(MODEL.pillDims||[]).filter(k=>MODEL.dims[k] && !MODEL.dims[k].isText);
+  let total=0;
+  tds.forEach(k=>{
+    const d=MODEL.dims[k];
+    const entries=[];
+    B.forEach(r=>{
+      const txt=d.textCols.map(h=>r[h]).filter(Boolean).join(' · ');
+      if(txt) entries.push({r,txt});
+    });
+    if(!entries.length) return;
+    total+=entries.length;
+    const grp=el('div','qgroup');
+    const head=el('div','qgroup-head');
+    if(d.group && d.group.nr) head.append(el('span','nr', d.group.nr));
+    head.append(el('h3',null, d.full||d.label));
+    head.append(el('span','cnt', entries.length===1?'1 Antwort':entries.length+' Antworten'));
+    grp.append(head);
+    const body=el('div','qbody');
+    const grid=el('div','quotes');
+    entries.forEach(({r,txt})=>{
+      const id=String(r.__id);
+      const on=!!(state.filters.pid && state.filters.pid.has(id));
+      const c=el('button','quote'); c.type='button';
+      c.setAttribute('aria-pressed', String(on));
+      c.style.opacity = ids.has(id) ? 1 : .33;
+      c.title = on ? 'Filter auf diese Person aufheben' : 'Nur diese Person anzeigen';
+      const p=el('p'); p.textContent=maskMail(txt); c.append(p);
+      // Zeitleiste
+      const t0=DS.tot(r);
+      if(DS.max>0 && t0>0){
+        const wrap=el('div','qtime');
+        const bar=el('div','qtbar');
+        bar.style.width=(100*t0/DS.max)+'%';
+        const parts=DS.pages.length
+          ? DS.pages.map((pg,i)=>({lab:'Seite '+(pg.no||(i+1)), v:toNum(r[pg.h]||0), c:DS.colors[i]}))
+          : [{lab:'Dauer', v:t0, c:DS.colors[0]}];
+        parts.forEach(pt=>{
+          if(pt.v<=0) return;
+          const seg=el('i'); seg.style.background=pt.c; seg.style.flex='0 0 '+(100*pt.v/t0)+'%';
+          bar.append(seg);
+        });
+        wrap.append(bar);
+        const shown=parts.filter(pt=>pt.v>0).slice(0,10);
+        const rows=shown.map(pt=>'<span>'+esc(pt.lab)+'</span><span style="text-align:right;font-variant-numeric:tabular-nums">'+fmtDur(pt.v)+'</span>').join('');
+        wrap.onmouseenter=ev=>{ ev.stopPropagation();
+          tip(ev,'<b>Dauer '+fmtDur(t0)+'</b>'
+            +(rows?'<div style="display:grid;grid-template-columns:auto auto;gap:0 14px;margin:4px 0 2px;line-height:1.35">'+rows+'</div>':'<br>')
+            +'<span style="opacity:.7">volle Breite = '+fmtDur(DS.max)+'</span>'); };
+        wrap.onmousemove=move; wrap.onmouseleave=untip;
+        c.append(wrap);
+      }
+      // Datenzeile
+      const meta=el('div','qmeta');
+      const idEl=el('span'); idEl.append(el('b',null,'ID '+id)); meta.append(idEl);
+      pill.forEach(pk=>{
+        if(pk==='m_status') return;            // Abschluss steht als Haken/Kreuz am Ende
+        const v=MODEL.dims[pk].get(r)[0];
+        if(v===KA || v==='' || v==null) return;
+        const sp=el('span',null, short(maskMail(v),28)); sp.title=MODEL.dims[pk].full+': '+v;
+        meta.append(sp);
+      });
+      const fin=el('span'); fin.style.cssText='display:inline-flex; gap:5px; align-items:baseline';
+      if(MODEL.dims.m_status){
+        const done=MODEL.dims.m_status.get(r)[0]==='abgeschlossen';
+        const mk=el('span',null, done?'✓':'✗');
+        mk.title = done ? 'Fragebogen abgeschlossen' : 'Fragebogen abgebrochen';
+        fin.append(mk);
+      }
+      if(r.__quote!=null){
+        const q=el('span',null, Math.round(r.__quote)+' %');
+        q.title='Anteil beantworteter Fragen';
+        fin.append(q);
+      }
+      if(fin.children.length) meta.append(fin);
+      c.append(meta);
+      c.onclick=()=>{
+        const had=!!(state.filters.pid && state.filters.pid.size);
+        toggle('pid',id);
+        const now=!!(state.filters.pid && state.filters.pid.size);
+        if(!had && now) setView('fragen');
+      };
+      grid.append(c);
+    });
+    body.append(grid);
+    const fade=el('div','qfade'); body.append(fade);
+    grp.append(body);
+    const more=el('button','qmore'); more.type='button';
+    grp.append(more);
+    const expanded=!!state.qexp[k];
+    body.classList.toggle('collapsed', !expanded);
+    if(!expanded) body.style.maxHeight=COLLAPSED_H+'px'; else body.style.maxHeight='';
+    more.textContent = expanded ? 'Weniger zeigen' : 'Alle '+entries.length+' Antworten zeigen';
+    more.onclick=()=>{ state.qexp[k]=!state.qexp[k]; renderQuotes(); };
+    collapsibles.push({body,more});
+    host.append(grp);
+  });
+  if(!total) host.append(el('div','empty','Keine Freitext-Antworten in der Basis.'));
+  layoutMasonry();
+  /* Gruppen, die ohnehin komplett sichtbar sind, brauchen weder Verlauf noch Schalter. */
+  collapsibles.forEach(({body,more})=>{
+    if(body.classList.contains('collapsed') && body.scrollHeight <= COLLAPSED_H+10){
+      body.classList.remove('collapsed'); body.style.maxHeight=''; more.hidden=true;
+    }
+  });
+}
+const COLLAPSED_H = 232;
+
+function renderTable(){
+  const tbl=document.getElementById('tbl');
+  const S=new Set(sel().map(r=>String(r.__id)));
+  const cols=MODEL.headers;
+  const kindOf={}; MODEL.groups.forEach(g=>{ g.cols.concat(g.extras||[]).forEach(c=>kindOf[c.h]=g.kind); });
+  tbl.tHead.innerHTML='';
+  const trh=el('tr'); trh.append(el('th',null,'')); trh.append(el('th',null,'Status'));
+  cols.forEach(h=>{ const th=el('th',kcls(kindOf[h]||'meta'), short(h,44)); th.title=h; trh.append(th); });
+  tbl.tHead.append(trh);
+  const tb=tbl.tBodies[0]; tb.innerHTML='';
+  MODEL.rows.forEach(r=>{
+    const id=String(r.__id);
+    const tr=el('tr');
+    const dropped = state.trust && (r.__leer || r.__test);
+    if(state.excluded.has(id)) tr.className='excl'; else if(dropped || !S.has(id)) tr.className='out';
+    const td0=el('td');
+    const cb=el('input'); cb.type='checkbox'; cb.checked=!state.excluded.has(id);
+    cb.title='Datensatz ein-/ausschließen';
+    cb.onchange=()=>{ cb.checked?state.excluded.delete(id):state.excluded.add(id); render(); };
+    td0.append(cb); tr.append(td0);
+    const tds=el('td');
+    if(r.__leer) tds.append(el('span','tag','leer'));
+    if(r.__test) tds.append(el('span','tag','Test?'));
+    if(state.excluded.has(id)) tds.append(el('span','tag','ausgeschlossen'));
+    tr.append(tds);
+    cols.forEach(h=>{ const td=el('td',null, short(maskMail(r[h]||'–'),90)); td.title=r[h]||''; tr.append(td); });
+    tb.append(tr);
+  });
+  const note=document.getElementById('exclNote');
+  const leer=MODEL.rows.filter(r=>r.__leer).length, test=MODEL.rows.filter(r=>r.__test&&!r.__leer).length;
+  note.hidden=false; note.innerHTML='';
+  const txt=el('span');
+  txt.innerHTML='<b>Datensätze:</b> '+(state.trust
+    ? 'Der Schalter „Nur belastbare Daten“ blendet aktuell '+leer+' leere und '+test+' als Test erkannte Datensätze aus. '
+    : 'Es sind alle '+MODEL.rows.length+' Datensätze in der Basis, auch leere und erkannte Testeinträge. ')
+    + 'Häkchen entfernen blendet einen einzelnen Datensatz zusätzlich aus; über die Kachel „Ausgeblendet“ in der Filterleiste kommen alle wieder zurück.';
+  note.append(txt);
+  const mb=el('button','isolate', state.mask?'E-Mail-Adressen im Klartext anzeigen':'E-Mail-Adressen wieder maskieren');
+  mb.style.marginLeft='8px';
+  mb.onclick=()=>{ state.mask=!state.mask; rebuildViews(); render(); };
+  note.append(mb);
+}
+
+/* ============================================================
+   10. Masonry + Render
+   ============================================================ */
+function layoutMasonry(){
+  document.querySelectorAll('.grid, .quotes').forEach(g=>{
+    const gap=parseFloat(getComputedStyle(g).columnGap)||14;
+    [...g.children].forEach(c=>{ c.style.gridRowEnd='span '+Math.ceil((c.getBoundingClientRect().height+gap)/4); });
+  });
+}
+function render(){
+  renderTiles();
+  updaters.forEach(f=>f());
+  layoutMasonry();
+  if(state.view==='sankey') renderFlowView();
+  if(state.view==='texte') renderQuotes();
+  if(state.view==='tabelle') renderTable();
+  const B=basis();
+  const leer=MODEL.rows.filter(r=>r.__leer).length, test=MODEL.rows.filter(r=>r.__test&&!r.__leer).length;
+  const nF=MODEL.groups.filter(g=>g.kind==='frage').length, nA=MODEL.groups.filter(g=>g.kind==='attribut').length,
+        nM=MODEL.groups.filter(g=>g.kind==='meta').length;
+  document.getElementById('metaline').innerHTML =
+      '<b>'+B.length+'</b> von '+MODEL.rows.length+' Datensätzen in der Basis'
+    + ' <span style="color:var(--text-3)">('+(state.trust ? 'ohne '+leer+' leere und '+test+' als Test erkannte' : 'alle Einträge')
+       + (state.excluded.size ? (state.trust?', ':'') + state.excluded.size+' ausgeblendet' : '') + ')</span>'
+    + '<span class="sep">·</span><b>'+nF+'</b> Fragen<span class="sep">·</span><b>'+nA+'</b> Attribute<span class="sep">·</span><b>'+nM+'</b> Metadaten-Spalten'
+    + '<span class="sep">·</span>'+MODEL.headers.length+' Spalten im Export';
+  bleedBar(); stickySpacer();
+  const days=[...new Set(MODEL.rows.map(r=>r.__tag).filter(Boolean))].sort();
+  document.getElementById('foot').innerHTML =
+    'Datei: <b>'+esc(MODEL.file)+'</b> · '+MODEL.rows.length+' Datensätze, '+MODEL.headers.length+' Spalten'
+    + (days.length?' · Zeitraum '+days[0].split('-').reverse().join('.')+' bis '+days[days.length-1].split('-').reverse().join('.'):'')
+    + '. Alle Auswertungen laufen lokal im Browser; die Datei wird nicht hochgeladen. E-Mail-Adressen sind '+(state.mask?'gekürzt':'im Klartext')+' dargestellt.'
+    + (B.length<40 ? '<br><b>Hinweis:</b> Bei dieser Fallzahl sind Prozentwerte beschreibend und nicht repräsentativ – einzelne Personen verschieben die Anteile deutlich.' : '');
+}
+
+/* ============================================================
+   11. Laden & Events
+   ============================================================ */
+function startWith(aoa, fileName){
+  const err=document.getElementById('startErr'); err.innerHTML='';
+  try{
+    if(!aoa || aoa.length<2) throw new Error('Die Datei enthält keine auswertbaren Zeilen.');
+    const {headers, rows} = rowsToObjects(aoa);
+    if(!headers.length) throw new Error('Keine Spaltenüberschriften gefunden.');
+    MODEL.raw={headers, rows, file:fileName};
+    state.filters={}; state.excluded=new Set(); state.override={}; state.mode={}; state.msort={}; state.skew={}; state.qexp={}; state.order={}; state.stageCount=0; state.skHeight=null; state.skPct=false;
+    document.getElementById('start').hidden=true;
+    document.getElementById('app').hidden=false;
+    document.getElementById('title').textContent=fileName.replace(/\.(csv|tsv|txt|xlsx|xls)$/i,'');
+    buildTabs(); rebuildViews();
+    setView('fragen');
+  }catch(e){
+    err.append(el('div','err','Die Datei konnte nicht gelesen werden: '+e.message));
+  }
+}
+function handleFile(f){
+  const name=f.name||'Datei';
+  const fr=new FileReader();
+  if(/\.(xlsx|xls)$/i.test(name)){
+    fr.onload=()=>loadXLSX(fr.result).then(aoa=>startWith(aoa,name))
+      .catch(e=>{ document.getElementById('startErr').innerHTML='<div class="err">'+esc(e.message)+'</div>'; });
+    fr.readAsArrayBuffer(f);
+  } else {
+    fr.onload=()=>{ const txt=decodeBytes(fr.result); startWith(parseDelimited(txt, detectDelim(txt)), name); };
+    fr.readAsArrayBuffer(f);
+  }
+}
+const drop=document.getElementById('drop');
+['dragenter','dragover'].forEach(ev=>drop.addEventListener(ev,e=>{ e.preventDefault(); drop.classList.add('over'); }));
+['dragleave','drop'].forEach(ev=>drop.addEventListener(ev,e=>{ e.preventDefault(); drop.classList.remove('over'); }));
+drop.addEventListener('drop',e=>{ const f=e.dataTransfer.files[0]; if(f) handleFile(f); });
+document.addEventListener('dragover',e=>e.preventDefault());
+document.addEventListener('drop',e=>e.preventDefault());
+document.getElementById('pickBtn').onclick=()=>document.getElementById('file').click();
+document.getElementById('file').onchange=e=>{ const f=e.target.files[0]; if(f) handleFile(f); };
+document.getElementById('newFile').onclick=()=>{ document.getElementById('app').hidden=true; document.getElementById('start').hidden=false; document.getElementById('file').value=''; };
+document.getElementById('trustSw').onchange=e=>{ state.trust=e.target.checked; render(); };
+document.getElementById('themeBtn').onclick=()=>{
+  const dark=isDark();
+  document.documentElement.setAttribute('data-theme',dark?'light':'dark');
+  rebuildViews(); render();
+};
+document.getElementById('leg1').innerHTML =
+    '<span><span class="sw" style="background:var(--c-frage)"></span>aktuelle Auswahl</span>'
+   +'<span><span class="sw" style="background:var(--ghost)"></span>alle Teilnehmenden</span>'
+   +'<span style="color:var(--text-3)">Mehrfachauswahl innerhalb einer Frage = ODER · über Fragen hinweg = UND</span>';
+const _fb=document.getElementById('filterbar'), _sent=document.getElementById('stickySentinel'), _sp=document.getElementById('fbSpacer');
+const _wrap=document.querySelector('.wrap'), _quick=document.getElementById('quick');
+let _naturalH=0;
+/* Filterleiste randlos über die volle Fensterbreite, Inhalt bleibt am Textrand ausgerichtet */
+function bleedBar(){
+  const r=_wrap.getBoundingClientRect(), cs=getComputedStyle(_wrap);
+  const offL = r.left + parseFloat(cs.paddingLeft);
+  const offR = (document.documentElement.clientWidth - r.right) + parseFloat(cs.paddingRight);
+  _fb.style.marginLeft = (-offL)+'px';
+  _fb.style.marginRight = (-offR)+'px';
+  _quick.style.paddingLeft = offL+'px';
+  _quick.style.paddingRight = offR+'px';
+}
+function stickySpacer(){
+  if(!_fb.classList.contains('stuck')){
+    _sp.style.height='0px';
+    _naturalH=_fb.getBoundingClientRect().height;
+  } else {
+    const delta=Math.max(0,_naturalH-_fb.getBoundingClientRect().height);
+    _sp.style.height=delta.toFixed(2)+'px';
+  }
+}
+if('IntersectionObserver' in window && _sent){
+  new IntersectionObserver(([en])=>{
+    const stuck = en.intersectionRatio===0 && en.boundingClientRect.top < 0;
+    if(stuck!==_fb.classList.contains('stuck')){
+      if(stuck) _naturalH=_fb.getBoundingClientRect().height;
+      _fb.classList.toggle('stuck', stuck);
+      bleedBar(); stickySpacer();
+    }
+  },{threshold:[0,1]}).observe(_sent);
+}
+/* Höhe des Sankey-Bereichs von Hand ziehen */
+const _skRes=document.getElementById('skResize');
+if(_skRes){
+  let startY=0, startH=0, dragging=false, raf=0;
+  _skRes.addEventListener('pointerdown',ev=>{
+    dragging=true; startY=ev.clientY;
+    startH=document.getElementById('sankey').getBoundingClientRect().height || 240;
+    try{ _skRes.setPointerCapture(ev.pointerId); }catch(e2){}
+    ev.preventDefault();
+  });
+  _skRes.addEventListener('pointermove',ev=>{
+    if(!dragging) return;
+    state.skHeight=Math.max(160, Math.min(1600, startH + (ev.clientY-startY)));
+    if(!raf) raf=requestAnimationFrame(()=>{ raf=0; drawSankey(); });
+  });
+  const endDrag=()=>{ dragging=false; };
+  _skRes.addEventListener('pointerup',endDrag);
+  _skRes.addEventListener('pointercancel',endDrag);
+  _skRes.addEventListener('dblclick',()=>{ state.skHeight=null; drawSankey(); });
+  _skRes.addEventListener('keydown',ev=>{
+    const base=document.getElementById('sankey').getBoundingClientRect().height||240;
+    if(ev.key==='ArrowDown'){ state.skHeight=Math.min(1600, base+24); drawSankey(); ev.preventDefault(); }
+    if(ev.key==='ArrowUp'){ state.skHeight=Math.max(160, base-24); drawSankey(); ev.preventDefault(); }
+    if(ev.key==='Escape'){ state.skHeight=null; drawSankey(); }
+  });
+}
+let rt; addEventListener('resize',()=>{ clearTimeout(rt); rt=setTimeout(()=>{ layoutMasonry(); if(state.view==='sankey') renderFlowView(); },150); });
+</script>
+</body>
+</html>
