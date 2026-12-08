@@ -22,6 +22,7 @@ Verbindliche Leitlinien für alle Aufgaben in `Falkeyn/tools`.
   - `<tool-name>/README.md` (Beschreibung, Architektur, Invarianten, Grenzen, Prüfliste)
 - **Kein Root-`index.html`:** Die Root-`README.md` dient als Übersicht und wird über GitHub Pages (Branch `main`, `/ (root)`, ohne `.nojekyll`) automatisch gerendert.
 - **Jekyll-Regel:** Keine rohen Liquid-Delimiters (doppelte geschweifte Klammern oder Prozent-Tags) in HTML- oder Markdown-Dateien.
+- **Copyright-Fußzeile:** Jede Tool-Seite enthält eine dezente Fußzeile mit Copyright, Nickname und GitHub-Link (`© Falkeyn · GitHub` → `https://github.com/Falkeyn` und `https://github.com/Falkeyn/tools`).
 - Bei jedem neuen Tool die Übersichtstabelle in der Root-`README.md` ergänzen.
 
 ## 4. Architektur & Datenschutz
