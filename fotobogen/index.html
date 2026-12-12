@@ -1,0 +1,1598 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Fotobogen – Drucklayout 10×15 &amp; 10×14,8</title>
+<style id="printPageStyle">@page { size: 100mm 150mm; margin: 0; } :root { --paper-w: 100mm; --paper-h: 150mm; }</style>
+<style>
+:root{
+  color-scheme: light;
+  --surface-1:#ffffff; --plane:#f9f9f9; --surface-2:#f4f4f4;
+  --text-1:#191919; --text-2:#666666; --text-3:#8a8a8a;
+  --axis:#c2c2c2; --border:rgba(11,11,11,0.10);
+  --accent:#257de0; --accent-soft:#cce3fd;
+  --neg:#dc3c3d;
+  --fs: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme: dark;
+    --surface-1:#191919; --plane:#0b0b0b; --surface-2:#222222;
+    --text-1:#efefef; --text-2:#9c9c9c; --text-3:#7a7a7a;
+    --axis:#474747; --border:rgba(255,255,255,0.10);
+    --accent:#338ced; --accent-soft:#1c4a7a;
+    --neg:#eb6263;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme: dark;
+  --surface-1:#191919; --plane:#0b0b0b; --surface-2:#222222;
+  --text-1:#efefef; --text-2:#9c9c9c; --text-3:#7a7a7a;
+  --axis:#474747; --border:rgba(255,255,255,0.10);
+  --accent:#338ced; --accent-soft:#1c4a7a;
+  --neg:#eb6263;
+}
+*{box-sizing:border-box}
+html,body{height:100%; margin:0; padding:0; overflow:hidden; overscroll-behavior:none}
+body{
+  background:var(--plane);
+  color:var(--text-1);
+  font-family:var(--fs);
+  font-size:14px;
+  line-height:1.35;
+  -webkit-font-smoothing:antialiased;
+  -webkit-tap-highlight-color:transparent;
+}
+[hidden]{display:none !important}
+
+.app{
+  height:100vh;
+  height:100dvh;
+  display:flex;
+  flex-direction:column;
+  padding-top:env(safe-area-inset-top);
+  padding-bottom:env(safe-area-inset-bottom);
+  padding-left:env(safe-area-inset-left);
+  padding-right:env(safe-area-inset-right);
+}
+
+/* ---------- 1. Kopfzeile ---------- */
+.topbar{
+  flex:none;
+  height:46px;
+  display:flex;
+  align-items:center;
+  gap:8px;
+  padding:0 12px;
+  border-bottom:1px solid var(--border);
+  background:var(--surface-1);
+}
+.topbar h1{
+  font-size:15px;
+  font-weight:650;
+  letter-spacing:-0.01em;
+  margin:0;
+  margin-right:auto;
+  white-space:nowrap;
+}
+.seg{
+  display:inline-flex;
+  flex:none;
+  border:1px solid var(--border);
+  border-radius:999px;
+  background:var(--surface-2);
+  padding:2px;
+  gap:1px;
+}
+.seg button{
+  font-family:inherit;
+  font-size:12px;
+  font-weight:500;
+  padding:4px 9px;
+  min-height:28px;
+  border:none;
+  border-radius:999px;
+  background:transparent;
+  color:var(--text-2);
+  cursor:pointer;
+  white-space:nowrap;
+  line-height:1;
+}
+.seg button:hover{color:var(--text-1)}
+.seg button[aria-pressed="true"]{
+  background:var(--surface-1);
+  color:var(--text-1);
+  box-shadow:0 1px 2px rgba(0,0,0,.10);
+}
+.iconbtn{
+  flex:none;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:5px;
+  font-family:inherit;
+  font-size:12px;
+  font-weight:500;
+  min-width:34px;
+  height:34px;
+  padding:0 9px;
+  border-radius:999px;
+  border:1px solid var(--border);
+  background:var(--surface-1);
+  color:var(--text-1);
+  cursor:pointer;
+  white-space:nowrap;
+}
+.iconbtn:hover{background:var(--surface-2)}
+.iconbtn:disabled{opacity:.4; cursor:default; pointer-events:none}
+.iconbtn.danger{color:var(--neg)}
+.iconbtn svg{flex:none; display:block}
+
+/* ---------- 2. Arbeitsfläche / Papierbogen ---------- */
+.stage{
+  flex:1;
+  min-height:0;
+  display:grid;
+  place-items:center;
+  overflow:hidden;
+  padding:0;
+  position:relative;
+}
+.sheet-frame{
+  position:relative;
+  background:#ffffff;
+  box-shadow:0 10px 30px rgba(0,0,0,.14), 0 1px 4px rgba(0,0,0,.08);
+  overflow:hidden;
+  flex:none;
+}
+:root[data-theme="dark"] .sheet-frame{
+  box-shadow:0 12px 34px rgba(0,0,0,.65), 0 0 0 1px rgba(255,255,255,.10);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]) .sheet-frame{
+    box-shadow:0 12px 34px rgba(0,0,0,.65), 0 0 0 1px rgba(255,255,255,.10);
+  }
+}
+#sheetCanvas{
+  display:block;
+  width:100%;
+  height:100%;
+}
+.sheet-guides{
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+}
+.guide{
+  position:absolute;
+  background:rgba(0,0,0,0.16);
+}
+.guide.v{left:50%; width:1px; transform:translateX(-0.5px);}
+.guide.v.top{top:0; height:50%;}
+.guide.v.bot{top:50%; height:50%;}
+.guide.h{top:50%; height:1px; transform:translateY(-0.5px);}
+.guide.h.left{left:0; width:50%;}
+.guide.h.right{left:50%; width:50%;}
+.sheet-grid{
+  position:absolute;
+  inset:0;
+  display:grid;
+  gap:0;
+  touch-action:none;
+  user-select:none;
+  -webkit-user-select:none;
+}
+.slot-hit{
+  position:relative;
+  cursor:pointer;
+  outline:none;
+  display:grid;
+  place-items:center;
+  min-width:0;
+  min-height:0;
+}
+.slot-hit:focus-visible{
+  box-shadow:inset 0 0 0 2px var(--accent);
+}
+.slot-hit.active{
+  box-shadow:inset 0 0 0 2.5px var(--accent);
+}
+.slot-empty-ui{
+  position:absolute;
+  inset:0;
+  display:grid;
+  place-items:center;
+  color:#b2b2b2;
+  pointer-events:none;
+  transition:background-color .15s, color .15s;
+}
+.slot-hit:not(.empty) .slot-empty-ui{display:none}
+.slot-hit.empty:hover .slot-empty-ui,
+.slot-hit.drag-over .slot-empty-ui{
+  color:var(--accent);
+  background:rgba(37,125,224,.06);
+}
+.slot-hit.drag-over{
+  box-shadow:inset 0 0 0 2.5px var(--accent);
+  background:rgba(37,125,224,.10);
+}
+
+/* ---------- 3. Kontextleiste für aktiven Slot ---------- */
+.slotbar{
+  flex:none;
+  height:48px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:0 12px;
+  border-top:1px solid var(--border);
+  background:var(--surface-1);
+}
+.slot-idle{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:10px;
+  width:100%;
+  max-width:560px;
+}
+.hint-text{
+  font-size:12px;
+  color:var(--text-2);
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.slot-edit{
+  display:flex;
+  align-items:center;
+  gap:6px;
+  width:100%;
+  max-width:580px;
+}
+.zoom-wrap{
+  flex:1;
+  min-width:72px;
+  display:flex;
+  align-items:center;
+  gap:6px;
+}
+#zoomRange{
+  flex:1;
+  min-width:60px;
+  height:36px;
+  margin:0;
+  accent-color:var(--accent);
+  cursor:pointer;
+}
+.zoom-val{
+  flex:none;
+  font-family:inherit;
+  font-size:11.5px;
+  font-weight:600;
+  font-variant-numeric:tabular-nums;
+  min-width:42px;
+  height:28px;
+  padding:0 6px;
+  border-radius:999px;
+  border:1px solid var(--border);
+  background:var(--surface-2);
+  color:var(--text-1);
+  cursor:pointer;
+}
+.zoom-val:hover{background:var(--border)}
+
+/* ---------- 4. Aktionsleiste ---------- */
+.actionbar{
+  flex:none;
+  height:50px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  padding:0 12px;
+  background:var(--surface-1);
+}
+.btn{
+  font-family:inherit;
+  font-size:13px;
+  font-weight:500;
+  height:36px;
+  padding:0 14px;
+  border-radius:999px;
+  border:1px solid var(--border);
+  background:var(--surface-2);
+  color:var(--text-1);
+  cursor:pointer;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:6px;
+  white-space:nowrap;
+}
+.btn:hover{filter:brightness(0.96)}
+.btn:disabled{opacity:.38; cursor:default; pointer-events:none}
+.btn.primary{
+  background:var(--accent);
+  color:#ffffff;
+  border-color:transparent;
+}
+.btn.primary:hover{filter:brightness(1.08)}
+.actionbar .btn{
+  flex:1;
+  max-width:170px;
+}
+
+/* ---------- 5. Fußzeile ---------- */
+.copy{
+  flex:none;
+  height:22px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:5px;
+  font-size:11px;
+  color:var(--text-3);
+  background:var(--surface-1);
+  padding-bottom:2px;
+}
+.copy a{
+  color:inherit;
+  text-decoration:none;
+  border-bottom:1px solid var(--border);
+}
+.copy a:hover{
+  color:var(--text-1);
+  border-bottom-color:currentColor;
+}
+
+/* ---------- Hinweis-Toast ---------- */
+#toast{
+  position:fixed;
+  left:50%;
+  top:calc(env(safe-area-inset-top) + 54px);
+  transform:translateX(-50%) translateY(-6px);
+  background:var(--text-1);
+  color:var(--surface-1);
+  font-size:12px;
+  padding:7px 13px;
+  border-radius:999px;
+  box-shadow:0 6px 20px rgba(0,0,0,.22);
+  pointer-events:none;
+  opacity:0;
+  transition:opacity .18s, transform .18s;
+  z-index:50;
+  max-width:90vw;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+#toast.show{
+  opacity:1;
+  transform:translateX(-50%) translateY(0);
+}
+
+/* ---------- Responsiv ---------- */
+.lbl{display:none}
+@media (min-width:520px){
+  .lbl{display:inline}
+  .topbar{padding:0 18px; gap:10px}
+  .topbar h1{font-size:16px}
+  .seg button{padding:4px 11px}
+}
+@media (max-width:380px){
+  .topbar{gap:5px; padding:0 8px}
+  .topbar h1{font-size:14px}
+  .seg button{font-size:11px; padding:4px 7px}
+  .iconbtn{min-width:30px; height:30px; padding:0 6px}
+  .btn{font-size:12.5px; padding:0 10px}
+}
+
+/* ---------- Druckansicht ---------- */
+#printSheet{display:none}
+@media print{
+  @page{margin:0}
+  html,body{
+    margin:0 !important;
+    padding:0 !important;
+    width:var(--paper-w, 100mm);
+    height:var(--paper-h, 150mm);
+    background:#ffffff !important;
+    overflow:hidden !important;
+  }
+  .app,#toast{display:none !important}
+  #printSheet{
+    display:block !important;
+    position:fixed;
+    inset:0;
+    width:var(--paper-w, 100mm);
+    height:var(--paper-h, 150mm);
+    margin:0;
+    padding:0;
+    background:#ffffff;
+  }
+  #printImg{
+    display:block;
+    width:100%;
+    height:100%;
+    object-fit:fill;
+  }
+}
+</style>
+</head>
+<body>
+
+<div class="app">
+  <header class="topbar">
+    <h1>Fotobogen</h1>
+
+    <div class="seg" role="group" aria-label="Papierformat">
+      <button type="button" data-fmt="10x15" aria-pressed="true">10×15</button>
+      <button type="button" data-fmt="10x14.8" aria-pressed="false">10×14,8</button>
+    </div>
+
+    <div class="seg" role="group" aria-label="Fotos pro Blatt">
+      <button type="button" data-count="2" aria-pressed="false">2</button>
+      <button type="button" data-count="4" aria-pressed="true">4</button>
+    </div>
+
+    <button type="button" class="iconbtn" id="themeBtn" aria-label="Darstellung wechseln" title="Hell / Dunkel">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>
+      </svg>
+    </button>
+  </header>
+
+  <main class="stage" id="stage">
+    <div class="sheet-frame" id="sheetFrame">
+      <canvas id="sheetCanvas"></canvas>
+      <div class="sheet-guides" id="sheetGuides" aria-hidden="true">
+        <span class="guide v top" id="gVTop"></span>
+        <span class="guide v bot" id="gVBot"></span>
+        <span class="guide h left" id="gHLeft"></span>
+        <span class="guide h right" id="gHRight"></span>
+      </div>
+      <div class="sheet-grid" id="sheetGrid"></div>
+    </div>
+  </main>
+
+  <section class="slotbar" aria-label="Bildbearbeitung">
+    <div class="slot-idle" id="slotIdle">
+      <button type="button" class="btn" id="addAnyBtn">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+          <path d="M12 5v14M5 12h14"/>
+        </svg>
+        <span>Bis zu 4 Fotos wählen</span>
+      </button>
+      <span class="hint-text" id="idleHint" hidden>Foto tippen zum Bearbeiten</span>
+    </div>
+
+    <div class="slot-edit" id="slotEdit" hidden>
+      <button type="button" class="iconbtn" id="replaceBtn" aria-label="Foto ersetzen" title="Foto ersetzen">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="5" width="18" height="14" rx="2"/>
+          <circle cx="8.5" cy="10.5" r="1.5"/>
+          <path d="M21 15l-4.5-4.5L9 18"/>
+        </svg>
+        <span class="lbl">Ersetzen</span>
+      </button>
+
+      <div class="zoom-wrap">
+        <input type="range" id="zoomRange" min="1" max="5" step="0.01" value="1" aria-label="Zoomfaktor">
+        <button type="button" class="zoom-val" id="zoomReset" title="Ausschnitt zurücksetzen">1,0×</button>
+      </div>
+
+      <button type="button" class="iconbtn" id="rotateBtn" aria-label="Um 90° drehen" title="Um 90° drehen">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 12a9 9 0 1 1-3-6.7L21 8"/>
+          <path d="M21 3v5h-5"/>
+        </svg>
+        <span class="lbl">Drehen</span>
+      </button>
+
+      <button type="button" class="iconbtn danger" id="deleteBtn" aria-label="Foto entfernen" title="Foto entfernen">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/>
+        </svg>
+        <span class="lbl">Löschen</span>
+      </button>
+    </div>
+  </section>
+
+  <div class="actionbar">
+    <button type="button" class="btn" id="saveBtn" disabled>
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 3v12M7 10l5 5 5-5M5 20h14"/>
+      </svg>
+      <span>Speichern</span>
+    </button>
+    <button type="button" class="btn" id="shareBtn" disabled>
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="18" cy="5" r="3"/>
+        <circle cx="6" cy="12" r="3"/>
+        <circle cx="18" cy="19" r="3"/>
+        <path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/>
+      </svg>
+      <span>Teilen</span>
+    </button>
+    <button type="button" class="btn primary" id="printBtn" disabled>
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>
+        <rect x="6" y="14" width="12" height="7"/>
+      </svg>
+      <span>Drucken</span>
+    </button>
+  </div>
+
+  <footer class="copy">© <a href="https://github.com/Falkeyn" target="_blank" rel="noopener noreferrer">Falkeyn</a> · <a href="https://github.com/Falkeyn/tools" target="_blank" rel="noopener noreferrer">GitHub</a></footer>
+</div>
+
+<div id="printSheet" aria-hidden="true">
+  <img id="printImg" alt="">
+</div>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<input type="file" id="fileMulti" accept="image/*" multiple hidden>
+<input type="file" id="fileSingle" accept="image/*" hidden>
+
+<script>
+/* ============================================================
+   1. Formate, Layout-Konstanten & Zustand
+   ============================================================ */
+const FORMATS = {
+  '10x15':   { label: '10×15',   mmW: 100, mmH: 150, pxW: 1800, pxH: 2700, pxPerCm: 180, slug: '10x15' },
+  '10x14.8': { label: '10×14,8', mmW: 100, mmH: 148, pxW: 1800, pxH: 2664, pxPerCm: 180, slug: '10x14-8' }
+};
+const LAYOUTS = {
+  2: { cols: 1, rows: 2 },
+  4: { cols: 2, rows: 2 }
+};
+const PREVIEW_MAX_DIM = 1200;
+const MIN_ZOOM = 1;
+const MAX_ZOOM = 5;
+
+const state = {
+  format: '10x15',
+  count: 4,
+  active: null,
+  /* Alle 4 Slots bleiben beim Umschalten zwischen 4 und 2 erhalten */
+  slots: [null, null, null, null]
+};
+
+const stageEl = document.getElementById('stage');
+const sheetFrame = document.getElementById('sheetFrame');
+const sheetCanvas = document.getElementById('sheetCanvas');
+const gVTop = document.getElementById('gVTop');
+const gVBot = document.getElementById('gVBot');
+const gHLeft = document.getElementById('gHLeft');
+const gHRight = document.getElementById('gHRight');
+const sheetGrid = document.getElementById('sheetGrid');
+const printPageStyle = document.getElementById('printPageStyle');
+const printImg = document.getElementById('printImg');
+const fileMulti = document.getElementById('fileMulti');
+const fileSingle = document.getElementById('fileSingle');
+const addAnyBtn = document.getElementById('addAnyBtn');
+const idleHint = document.getElementById('idleHint');
+const slotIdle = document.getElementById('slotIdle');
+const slotEdit = document.getElementById('slotEdit');
+const replaceBtn = document.getElementById('replaceBtn');
+const zoomRange = document.getElementById('zoomRange');
+const zoomReset = document.getElementById('zoomReset');
+const rotateBtn = document.getElementById('rotateBtn');
+const deleteBtn = document.getElementById('deleteBtn');
+const saveBtn = document.getElementById('saveBtn');
+const shareBtn = document.getElementById('shareBtn');
+const printBtn = document.getElementById('printBtn');
+const themeBtn = document.getElementById('themeBtn');
+const toastEl = document.getElementById('toast');
+
+let dispW = 240;
+let dispH = 360;
+let pickTargetIndex = 0;
+let renderQueued = false;
+let toastTimer = 0;
+let lastPrintUrl = null;
+let exporting = false;
+
+/* ============================================================
+   2. Geometrie, Auto-Ausrichtung & Zeichen-Engine
+   ============================================================ */
+function clamp(v, lo, hi){
+  return v < lo ? lo : (v > hi ? hi : v);
+}
+
+/* Exakte ganzzahlige Zellkoordinaten ohne Spalten oder Ränder */
+function getCellRect(index, totalW, totalH, count){
+  const { cols, rows } = LAYOUTS[count];
+  const col = index % cols;
+  const row = Math.floor(index / cols);
+  const x = Math.round(col * totalW / cols);
+  const x2 = Math.round((col + 1) * totalW / cols);
+  const y = Math.round(row * totalH / rows);
+  const y2 = Math.round((row + 1) * totalH / rows);
+  return { x, y, w: x2 - x, h: y2 - y };
+}
+
+/* Automatische Orientierung: Bild passt sich dem Zellenformat an */
+function getBaseRot(slot, cellW, cellH){
+  if(!slot || slot.natW === slot.natH) return 0;
+  const imgLand = slot.natW > slot.natH;
+  const cellLand = cellW > cellH;
+  return imgLand !== cellLand ? 90 : 0;
+}
+
+function getEffectiveRot(slot, cellW, cellH){
+  return (getBaseRot(slot, cellW, cellH) + (slot.rotOffset || 0)) % 360;
+}
+
+function getPanBounds(slot, cellW, cellH){
+  const rot = getEffectiveRot(slot, cellW, cellH);
+  const swapped = (rot % 180) !== 0;
+  const effW = swapped ? slot.natH : slot.natW;
+  const effH = swapped ? slot.natW : slot.natH;
+  const coverScale = Math.max(cellW / effW, cellH / effH);
+  const scale = coverScale * slot.zoom;
+  const maxPanX = Math.max(0, (effW * scale / cellW - 1) / 2);
+  const maxPanY = Math.max(0, (effH * scale / cellH - 1) / 2);
+  return { rot, coverScale, scale, maxPanX, maxPanY };
+}
+
+function clampSlotPan(slot, cellW, cellH){
+  if(!slot) return;
+  slot.zoom = clamp(slot.zoom, MIN_ZOOM, MAX_ZOOM);
+  const { maxPanX, maxPanY } = getPanBounds(slot, cellW, cellH);
+  slot.panX = clamp(slot.panX, -maxPanX, maxPanX);
+  slot.panY = clamp(slot.panY, -maxPanY, maxPanY);
+}
+
+/* Einheitliche Zeichenfunktion für Vorschau und Druckexport */
+function drawSlot(ctx, source, slot, rect){
+  const { x, y, w, h } = rect;
+  const { rot, scale, maxPanX, maxPanY } = getPanBounds(slot, w, h);
+  const px = clamp(slot.panX, -maxPanX, maxPanX);
+  const py = clamp(slot.panY, -maxPanY, maxPanY);
+  /* Minimaler Sicherheitsfaktor gegen Subpixel-Rundung am Zellenrand */
+  const drawScale = scale * (1 + 1e-6);
+  const dw = slot.natW * drawScale;
+  const dh = slot.natH * drawScale;
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(x, y, w, h);
+  ctx.clip();
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(x, y, w, h);
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.translate(x + w / 2 + px * w, y + h / 2 + py * h);
+  if(rot) ctx.rotate(rot * Math.PI / 180);
+  ctx.drawImage(source, -dw / 2, -dh / 2, dw, dh);
+  ctx.restore();
+}
+
+function renderSheetCanvas(){
+  renderQueued = false;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const cw = Math.max(1, Math.round(dispW * dpr));
+  const ch = Math.max(1, Math.round(dispH * dpr));
+  if(sheetCanvas.width !== cw || sheetCanvas.height !== ch){
+    sheetCanvas.width = cw;
+    sheetCanvas.height = ch;
+  }
+  const ctx = sheetCanvas.getContext('2d', { alpha: false });
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, cw, ch);
+
+  for(let i = 0; i < state.count; i++){
+    const slot = state.slots[i];
+    if(!slot) continue;
+    const rect = getCellRect(i, cw, ch, state.count);
+    const src = slot.preview || slot.img;
+    drawSlot(ctx, src, slot, rect);
+  }
+}
+
+function requestRender(){
+  if(!renderQueued){
+    renderQueued = true;
+    requestAnimationFrame(renderSheetCanvas);
+  }
+}
+
+/* ============================================================
+   3. Bildladen & Vorschaubild-Erzeugung
+   ============================================================ */
+function showToast(msg){
+  toastEl.textContent = msg;
+  toastEl.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=> toastEl.classList.remove('show'), 2600);
+}
+
+function makePreview(img){
+  const nw = img.naturalWidth;
+  const nh = img.naturalHeight;
+  const maxSide = Math.max(nw, nh);
+  if(maxSide <= PREVIEW_MAX_DIM) return null;
+  const ratio = PREVIEW_MAX_DIM / maxSide;
+  const c = document.createElement('canvas');
+  c.width = Math.max(1, Math.round(nw * ratio));
+  c.height = Math.max(1, Math.round(nh * ratio));
+  const cctx = c.getContext('2d');
+  cctx.imageSmoothingEnabled = true;
+  cctx.imageSmoothingQuality = 'high';
+  cctx.drawImage(img, 0, 0, c.width, c.height);
+  return c;
+}
+
+function releaseSlot(slot){
+  if(slot && slot.url){
+    try{ URL.revokeObjectURL(slot.url); }catch(e){}
+  }
+}
+
+async function loadImageFile(file){
+  const url = URL.createObjectURL(file);
+  const img = new Image();
+  img.decoding = 'async';
+  img.src = url;
+  try{
+    if(typeof img.decode === 'function'){
+      await img.decode();
+    }else{
+      await new Promise((res, rej)=>{ img.onload = res; img.onerror = rej; });
+    }
+    if(!img.naturalWidth || !img.naturalHeight) throw new Error('Leeres Bild');
+    return {
+      img,
+      preview: makePreview(img),
+      url,
+      natW: img.naturalWidth,
+      natH: img.naturalHeight,
+      zoom: 1,
+      panX: 0,
+      panY: 0,
+      rotOffset: 0
+    };
+  }catch(err){
+    try{ URL.revokeObjectURL(url); }catch(e){}
+    throw err;
+  }
+}
+
+async function assignMultipleFiles(files, startIndex){
+  const imgFiles = Array.from(files).filter(f => !f.type || f.type.startsWith('image/'));
+  if(!imgFiles.length){
+    showToast('Bitte eine Bilddatei auswählen');
+    return;
+  }
+  const order = [];
+  for(let k = 0; k < state.count; k++){
+    const idx = (startIndex + k) % state.count;
+    if(!state.slots[idx]) order.push(idx);
+  }
+  if(!order.length) order.push(startIndex % state.count);
+
+  const countToLoad = Math.min(imgFiles.length, order.length);
+  let loadedCount = 0;
+  let failed = 0;
+
+  for(let i = 0; i < countToLoad; i++){
+    const targetIdx = order[i];
+    try{
+      const newSlot = await loadImageFile(imgFiles[i]);
+      releaseSlot(state.slots[targetIdx]);
+      state.slots[targetIdx] = newSlot;
+      loadedCount++;
+    }catch(e){
+      failed++;
+    }
+  }
+
+  if(imgFiles.length > order.length){
+    showToast(
+      countToLoad === 1
+        ? `1 freies Feld gefüllt (${imgFiles.length} gewählt)`
+        : `${countToLoad} freie Felder gefüllt (${imgFiles.length} gewählt)`
+    );
+  }else if(failed > 0){
+    showToast('Ein Bild konnte nicht geladen werden');
+  }
+
+  if(loadedCount > 0){
+    state.active = null;
+    invalidatePrintImg();
+    syncAllUI();
+  }
+}
+
+async function replaceActiveFile(file){
+  if(!file) return;
+  const targetIdx = state.active !== null ? state.active : 0;
+  if(file.type && !file.type.startsWith('image/')){
+    showToast('Bitte eine Bilddatei auswählen');
+    return;
+  }
+  try{
+    const newSlot = await loadImageFile(file);
+    releaseSlot(state.slots[targetIdx]);
+    state.slots[targetIdx] = newSlot;
+    state.active = targetIdx;
+    invalidatePrintImg();
+    syncAllUI();
+  }catch(e){
+    showToast('Bild konnte nicht geladen werden');
+  }
+}
+
+/* ============================================================
+   4. UI-Synchronisierung, Stage-Layout & Druck/Export
+   ============================================================ */
+function activeFilledCount(){
+  let n = 0;
+  for(let i = 0; i < state.count; i++) if(state.slots[i]) n++;
+  return n;
+}
+
+function freeSlotCount(){
+  return Math.max(0, state.count - activeFilledCount());
+}
+
+function syncPickerMultiplicity(){
+  const allowMulti = freeSlotCount() > 1;
+  fileMulti.multiple = allowMulti;
+  if(allowMulti){
+    fileMulti.setAttribute('multiple', '');
+  }else{
+    fileMulti.removeAttribute('multiple');
+  }
+}
+
+function updatePrintStyle(){
+  const f = FORMATS[state.format];
+  printPageStyle.textContent =
+    `@page { size: ${f.mmW}mm ${f.mmH}mm; margin: 0; }\n` +
+    `:root { --paper-w: ${f.mmW}mm; --paper-h: ${f.mmH}mm; }`;
+}
+
+function invalidatePrintImg(){
+  if(lastPrintUrl){
+    try{ URL.revokeObjectURL(lastPrintUrl); }catch(e){}
+    lastPrintUrl = null;
+  }
+  printImg.removeAttribute('src');
+}
+
+function layoutSheetFrame(){
+  const sw = stageEl.clientWidth;
+  const sh = stageEl.clientHeight;
+  if(!sw || !sh) return;
+  const padX = sw < 420 ? 16 : 28;
+  const padY = sh < 280 ? 8 : 16;
+  const availW = Math.max(60, sw - padX);
+  const availH = Math.max(60, sh - padY);
+  const f = FORMATS[state.format];
+  const ratio = f.mmW / f.mmH;
+
+  let w = availW;
+  let h = w / ratio;
+  if(h > availH){
+    h = availH;
+    w = h * ratio;
+  }
+  dispW = Math.max(40, Math.round(w));
+  dispH = Math.max(40, Math.round(h));
+  sheetFrame.style.width = dispW + 'px';
+  sheetFrame.style.height = dispH + 'px';
+  renderSheetCanvas();
+}
+
+function rebuildSlotGrid(){
+  const { cols, rows } = LAYOUTS[state.count];
+  sheetGrid.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
+  sheetGrid.style.gridTemplateRows = `repeat(${rows}, 1fr)`;
+  sheetGrid.innerHTML = '';
+
+  for(let i = 0; i < state.count; i++){
+    const hit = document.createElement('div');
+    hit.className = 'slot-hit';
+    hit.dataset.idx = String(i);
+    hit.tabIndex = 0;
+    hit.setAttribute('role', 'button');
+
+    const emptyUi = document.createElement('div');
+    emptyUi.className = 'slot-empty-ui';
+    emptyUi.innerHTML =
+      '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">' +
+      '<path d="M12 5v14M5 12h14"/>' +
+      '</svg>';
+    hit.appendChild(emptyUi);
+    sheetGrid.appendChild(hit);
+  }
+}
+
+/* Trennlinien nur zwischen Feldern anzeigen, solange mindestens ein angrenzendes Feld leer ist */
+function updateGuides(){
+  if(state.count === 4){
+    gVTop.hidden = Boolean(state.slots[0] && state.slots[1]);
+    gVBot.hidden = Boolean(state.slots[2] && state.slots[3]);
+    gHLeft.hidden = Boolean(state.slots[0] && state.slots[2]);
+    gHRight.hidden = Boolean(state.slots[1] && state.slots[3]);
+  }else{
+    gVTop.hidden = true;
+    gVBot.hidden = true;
+    const hideH = Boolean(state.slots[0] && state.slots[1]);
+    gHLeft.hidden = hideH;
+    gHRight.hidden = hideH;
+  }
+}
+
+function updateSlotOverlays(){
+  const hits = sheetGrid.children;
+  for(let i = 0; i < hits.length; i++){
+    const hit = hits[i];
+    const slot = state.slots[i];
+    const isEmpty = !slot;
+    const isActive = !isEmpty && state.active === i;
+    hit.classList.toggle('empty', isEmpty);
+    hit.classList.toggle('active', isActive);
+    hit.setAttribute(
+      'aria-label',
+      isEmpty
+        ? `Feld ${i + 1}: Foto hinzufügen`
+        : `Feld ${i + 1}: Foto bearbeiten`
+    );
+  }
+  updateGuides();
+}
+
+function updateControls(){
+  if(state.active !== null && (state.active >= state.count || !state.slots[state.active])){
+    state.active = null;
+  }
+
+  document.querySelectorAll('[data-fmt]').forEach(btn => {
+    btn.setAttribute('aria-pressed', btn.dataset.fmt === state.format ? 'true' : 'false');
+  });
+  document.querySelectorAll('[data-count]').forEach(btn => {
+    btn.setAttribute('aria-pressed', Number(btn.dataset.count) === state.count ? 'true' : 'false');
+  });
+
+  const filled = activeFilledCount();
+  const free = freeSlotCount();
+  const hasAny = filled > 0;
+  saveBtn.disabled = !hasAny || exporting;
+  shareBtn.disabled = !hasAny || exporting;
+  printBtn.disabled = !hasAny || exporting;
+  syncPickerMultiplicity();
+
+  const activeSlot = state.active !== null ? state.slots[state.active] : null;
+  if(activeSlot){
+    slotIdle.hidden = true;
+    slotEdit.hidden = false;
+    zoomRange.value = activeSlot.zoom.toFixed(2);
+    zoomReset.textContent = activeSlot.zoom.toFixed(1).replace('.', ',') + '×';
+  }else{
+    slotEdit.hidden = true;
+    slotIdle.hidden = false;
+    if(filled === 0){
+      addAnyBtn.hidden = false;
+      addAnyBtn.querySelector('span').textContent = `Bis zu ${free} Fotos wählen`;
+      idleHint.hidden = true;
+    }else if(free > 1){
+      addAnyBtn.hidden = false;
+      addAnyBtn.querySelector('span').textContent = `Bis zu ${free} Fotos hinzufügen`;
+      idleHint.hidden = true;
+    }else if(free === 1){
+      addAnyBtn.hidden = false;
+      addAnyBtn.querySelector('span').textContent = '1 Foto hinzufügen';
+      idleHint.hidden = true;
+    }else{
+      addAnyBtn.hidden = true;
+      idleHint.hidden = false;
+    }
+  }
+}
+
+function syncAllUI(){
+  updateSlotOverlays();
+  updateControls();
+  renderSheetCanvas();
+}
+
+/* JFIF APP0 Dichte auf exakte 180 px/cm (= 100×150 mm bzw. 100×148 mm) setzen */
+async function patchJpegDensity(blob, pxPerCm){
+  const buf = await blob.arrayBuffer();
+  const src = new Uint8Array(buf);
+  if(src.length < 4 || src[0] !== 0xFF || src[1] !== 0xD8){
+    return blob;
+  }
+  const hi = (pxPerCm >> 8) & 0xFF;
+  const lo = pxPerCm & 0xFF;
+
+  const hasJfif =
+    src.length >= 20 &&
+    src[2] === 0xFF && src[3] === 0xE0 &&
+    src[6] === 0x4A && src[7] === 0x46 && src[8] === 0x49 && src[9] === 0x46 && src[10] === 0x00;
+
+  if(hasJfif){
+    const out = new Uint8Array(src);
+    out[13] = 2; /* Einheit: Pixel pro Zentimeter */
+    out[14] = hi; out[15] = lo;
+    out[16] = hi; out[17] = lo;
+    return new Blob([out], { type: 'image/jpeg' });
+  }
+
+  const app0 = new Uint8Array([
+    0xFF, 0xE0, 0x00, 0x10,
+    0x4A, 0x46, 0x49, 0x46, 0x00,
+    0x01, 0x01, 0x02,
+    hi, lo, hi, lo,
+    0x00, 0x00
+  ]);
+  const out = new Uint8Array(src.length + app0.length);
+  out.set(src.subarray(0, 2), 0);
+  out.set(app0, 2);
+  out.set(src.subarray(2), 2 + app0.length);
+  return new Blob([out], { type: 'image/jpeg' });
+}
+
+function getExportFilename(){
+  const f = FORMATS[state.format];
+  return `fotobogen-${f.slug}-${state.count}.jpg`;
+}
+
+async function buildExportBlob(){
+  const f = FORMATS[state.format];
+  const off = document.createElement('canvas');
+  off.width = f.pxW;
+  off.height = f.pxH;
+  const ctx = off.getContext('2d', { alpha: false });
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, f.pxW, f.pxH);
+
+  for(let i = 0; i < state.count; i++){
+    const slot = state.slots[i];
+    if(!slot) continue;
+    const rect = getCellRect(i, f.pxW, f.pxH, state.count);
+    drawSlot(ctx, slot.img, slot, rect);
+  }
+
+  const rawBlob = await new Promise((res, rej) => {
+    off.toBlob(b => b ? res(b) : rej(new Error('JPEG-Export fehlgeschlagen')), 'image/jpeg', 0.94);
+  });
+  return patchJpegDensity(rawBlob, f.pxPerCm);
+}
+
+function triggerDownload(blob, filename){
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(()=> { try{ URL.revokeObjectURL(url); }catch(e){} }, 60000);
+}
+
+async function doSave(){
+  if(!activeFilledCount() || exporting) return;
+  exporting = true; updateControls();
+  try{
+    const blob = await buildExportBlob();
+    triggerDownload(blob, getExportFilename());
+    showToast('Bild gespeichert');
+  }catch(e){
+    showToast('Speichern fehlgeschlagen');
+  }finally{
+    exporting = false; updateControls();
+  }
+}
+
+async function doShare(){
+  if(!activeFilledCount() || exporting) return;
+  exporting = true; updateControls();
+  try{
+    const blob = await buildExportBlob();
+    const filename = getExportFilename();
+    const file = new File([blob], filename, { type: 'image/jpeg' });
+    if(navigator.canShare && navigator.canShare({ files: [file] })){
+      await navigator.share({
+        files: [file],
+        title: 'Fotobogen ' + FORMATS[state.format].label
+      });
+    }else{
+      triggerDownload(blob, filename);
+      showToast('Teilen nicht unterstützt – Bild gespeichert');
+    }
+  }catch(e){
+    if(e && e.name !== 'AbortError'){
+      showToast('Teilen fehlgeschlagen');
+    }
+  }finally{
+    exporting = false; updateControls();
+  }
+}
+
+async function doPrint(){
+  if(!activeFilledCount() || exporting) return;
+  exporting = true; updateControls();
+  try{
+    updatePrintStyle();
+    const blob = await buildExportBlob();
+    invalidatePrintImg();
+    lastPrintUrl = URL.createObjectURL(blob);
+    printImg.src = lastPrintUrl;
+    if(typeof printImg.decode === 'function'){
+      await printImg.decode();
+    }else{
+      await new Promise((res, rej)=>{ printImg.onload = res; printImg.onerror = rej; });
+    }
+    window.print();
+  }catch(e){
+    showToast('Druckvorschau fehlgeschlagen');
+  }finally{
+    exporting = false; updateControls();
+  }
+}
+
+/* ============================================================
+   5. Gesten, Tastatur & Ereignisse
+   ============================================================ */
+function firstEmptySlotIndex(){
+  for(let i = 0; i < state.count; i++){
+    if(!state.slots[i]) return i;
+  }
+  return 0;
+}
+
+function openMultiPicker(targetIdx){
+  pickTargetIndex = targetIdx;
+  syncPickerMultiplicity();
+  fileMulti.value = '';
+  fileMulti.click();
+}
+
+function applyFormat(fmt){
+  if(!FORMATS[fmt] || state.format === fmt) return;
+  state.format = fmt;
+  updatePrintStyle();
+  invalidatePrintImg();
+  layoutSheetFrame();
+  for(let i = 0; i < state.count; i++){
+    if(state.slots[i]){
+      const r = getCellRect(i, dispW, dispH, state.count);
+      clampSlotPan(state.slots[i], r.w, r.h);
+    }
+  }
+  syncAllUI();
+}
+
+function applyCount(count){
+  if(!LAYOUTS[count] || state.count === count) return;
+  state.count = count;
+  if(state.active !== null && state.active >= count){
+    state.active = null;
+  }
+  invalidatePrintImg();
+  rebuildSlotGrid();
+  for(let i = 0; i < state.count; i++){
+    if(state.slots[i]){
+      const r = getCellRect(i, dispW, dispH, state.count);
+      clampSlotPan(state.slots[i], r.w, r.h);
+    }
+  }
+  syncAllUI();
+}
+
+/* Theme-Umschalter passend zu Umfrage-Explorer */
+function isDark(){
+  const t = document.documentElement.getAttribute('data-theme');
+  return t ? t === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+}
+themeBtn.onclick = () => {
+  document.documentElement.setAttribute('data-theme', isDark() ? 'light' : 'dark');
+};
+
+document.querySelectorAll('[data-fmt]').forEach(btn => {
+  btn.addEventListener('click', () => applyFormat(btn.dataset.fmt));
+});
+document.querySelectorAll('[data-count]').forEach(btn => {
+  btn.addEventListener('click', () => applyCount(Number(btn.dataset.count)));
+});
+
+addAnyBtn.addEventListener('click', () => openMultiPicker(firstEmptySlotIndex()));
+replaceBtn.addEventListener('click', () => {
+  if(state.active === null) return;
+  fileSingle.value = '';
+  fileSingle.click();
+});
+
+fileMulti.addEventListener('change', e => {
+  const files = e.target.files;
+  if(files && files.length) assignMultipleFiles(files, pickTargetIndex);
+  e.target.value = '';
+});
+fileSingle.addEventListener('change', e => {
+  const f = e.target.files && e.target.files[0];
+  if(f) replaceActiveFile(f);
+  e.target.value = '';
+});
+
+zoomRange.addEventListener('input', () => {
+  if(state.active === null) return;
+  const slot = state.slots[state.active];
+  if(!slot) return;
+  const r = getCellRect(state.active, dispW, dispH, state.count);
+  slot.zoom = parseFloat(zoomRange.value) || 1;
+  clampSlotPan(slot, r.w, r.h);
+  zoomReset.textContent = slot.zoom.toFixed(1).replace('.', ',') + '×';
+  invalidatePrintImg();
+  requestRender();
+});
+
+zoomReset.addEventListener('click', () => {
+  if(state.active === null) return;
+  const slot = state.slots[state.active];
+  if(!slot) return;
+  slot.zoom = 1;
+  slot.panX = 0;
+  slot.panY = 0;
+  invalidatePrintImg();
+  updateControls();
+  requestRender();
+});
+
+rotateBtn.addEventListener('click', () => {
+  if(state.active === null) return;
+  const slot = state.slots[state.active];
+  if(!slot) return;
+  slot.rotOffset = ((slot.rotOffset || 0) + 90) % 360;
+  const r = getCellRect(state.active, dispW, dispH, state.count);
+  clampSlotPan(slot, r.w, r.h);
+  invalidatePrintImg();
+  updateControls();
+  requestRender();
+});
+
+deleteBtn.addEventListener('click', () => {
+  if(state.active === null) return;
+  const idx = state.active;
+  releaseSlot(state.slots[idx]);
+  state.slots[idx] = null;
+  state.active = null;
+  invalidatePrintImg();
+  syncAllUI();
+});
+
+saveBtn.addEventListener('click', doSave);
+shareBtn.addEventListener('click', doShare);
+printBtn.addEventListener('click', doPrint);
+
+window.addEventListener('beforeprint', () => {
+  updatePrintStyle();
+  if(!printImg.getAttribute('src') && activeFilledCount() > 0){
+    printImg.src = sheetCanvas.toDataURL('image/jpeg', 0.94);
+  }
+});
+
+/* Klick außerhalb des Papierbogens hebt Auswahl auf */
+stageEl.addEventListener('click', e => {
+  if(e.target === stageEl && state.active !== null){
+    state.active = null;
+    syncAllUI();
+  }
+});
+
+/* Zeiger-Gesten: Tippen, Doppeltippen, Ziehen, Pinch-to-Zoom */
+const pointers = new Map();
+let gesture = null;
+let suppressClick = false;
+let lastTap = { time: 0, slotIdx: -1, x: 0, y: 0 };
+
+function getTwoPointers(){
+  const it = pointers.values();
+  return [it.next().value, it.next().value];
+}
+
+function getSlotClientCenter(slotIdx){
+  const frameRect = sheetFrame.getBoundingClientRect();
+  const r = getCellRect(slotIdx, dispW, dispH, state.count);
+  return {
+    cx: frameRect.left + r.x + r.w / 2,
+    cy: frameRect.top + r.y + r.h / 2,
+    w: r.w,
+    h: r.h
+  };
+}
+
+function zoomSlotAtPoint(slotIdx, newZoom, clientX, clientY){
+  const slot = state.slots[slotIdx];
+  if(!slot) return;
+  const { cx, cy, w, h } = getSlotClientCenter(slotIdx);
+  const fx = (clientX - cx) / w;
+  const fy = (clientY - cy) / h;
+  const oldZoom = slot.zoom;
+  const clampedZoom = clamp(newZoom, MIN_ZOOM, MAX_ZOOM);
+  const ratio = clampedZoom / oldZoom;
+  slot.zoom = clampedZoom;
+  slot.panX = fx - (fx - slot.panX) * ratio;
+  slot.panY = fy - (fy - slot.panY) * ratio;
+  clampSlotPan(slot, w, h);
+  invalidatePrintImg();
+  updateControls();
+  requestRender();
+}
+
+sheetGrid.addEventListener('pointerdown', ev => {
+  if(ev.button !== undefined && ev.button !== 0 && ev.pointerType === 'mouse') return;
+  const hit = ev.target.closest('.slot-hit');
+  if(!hit) return;
+  const slotIdx = Number(hit.dataset.idx);
+  pointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+
+  if(pointers.size === 1){
+    gesture = {
+      mode: 'one',
+      slotIdx,
+      startX: ev.clientX,
+      startY: ev.clientY,
+      lastX: ev.clientX,
+      lastY: ev.clientY,
+      moved: false
+    };
+    if(state.slots[slotIdx]){
+      try{ sheetGrid.setPointerCapture(ev.pointerId); }catch(e){}
+      if(state.active !== slotIdx){
+        state.active = slotIdx;
+        updateSlotOverlays();
+        updateControls();
+      }
+    }
+  }else if(pointers.size === 2 && gesture && state.slots[gesture.slotIdx]){
+    const [p1, p2] = getTwoPointers();
+    const dist0 = Math.max(10, Math.hypot(p2.x - p1.x, p2.y - p1.y));
+    const slot = state.slots[gesture.slotIdx];
+    const center = getSlotClientCenter(gesture.slotIdx);
+    gesture = {
+      mode: 'pinch',
+      slotIdx: gesture.slotIdx,
+      dist0,
+      mid0: { x: (p1.x + p2.x) / 2, y: (p1.y + p2.y) / 2 },
+      zoom0: slot.zoom,
+      panX0: slot.panX,
+      panY0: slot.panY,
+      center,
+      moved: true
+    };
+    suppressClick = true;
+  }
+});
+
+sheetGrid.addEventListener('pointermove', ev => {
+  if(!pointers.has(ev.pointerId) || !gesture) return;
+  pointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+  const slot = state.slots[gesture.slotIdx];
+  if(!slot) return;
+
+  if(gesture.mode === 'one' && pointers.size === 1){
+    const dx = ev.clientX - gesture.lastX;
+    const dy = ev.clientY - gesture.lastY;
+    if(!gesture.moved && Math.hypot(ev.clientX - gesture.startX, ev.clientY - gesture.startY) > 4){
+      gesture.moved = true;
+      suppressClick = true;
+    }
+    if(gesture.moved){
+      const r = getCellRect(gesture.slotIdx, dispW, dispH, state.count);
+      slot.panX += dx / r.w;
+      slot.panY += dy / r.h;
+      clampSlotPan(slot, r.w, r.h);
+      invalidatePrintImg();
+      requestRender();
+    }
+    gesture.lastX = ev.clientX;
+    gesture.lastY = ev.clientY;
+  }else if(gesture.mode === 'pinch' && pointers.size === 2){
+    const [p1, p2] = getTwoPointers();
+    const dist = Math.max(10, Math.hypot(p2.x - p1.x, p2.y - p1.y));
+    const mid = { x: (p1.x + p2.x) / 2, y: (p1.y + p2.y) / 2 };
+    const { cx, cy, w, h } = gesture.center;
+    const fx = (gesture.mid0.x - cx) / w;
+    const fy = (gesture.mid0.y - cy) / h;
+    const newZoom = clamp(gesture.zoom0 * (dist / gesture.dist0), MIN_ZOOM, MAX_ZOOM);
+    const ratio = newZoom / gesture.zoom0;
+
+    slot.zoom = newZoom;
+    slot.panX = fx + (mid.x - gesture.mid0.x) / w - (fx - gesture.panX0) * ratio;
+    slot.panY = fy + (mid.y - gesture.mid0.y) / h - (fy - gesture.panY0) * ratio;
+    clampSlotPan(slot, w, h);
+    invalidatePrintImg();
+    updateControls();
+    requestRender();
+  }
+});
+
+function handlePointerEnd(ev){
+  if(!pointers.has(ev.pointerId)) return;
+  const endedWasMove = gesture && gesture.moved;
+  const gSlot = gesture ? gesture.slotIdx : -1;
+  pointers.delete(ev.pointerId);
+
+  if(pointers.size === 1 && gesture && gesture.mode === 'pinch'){
+    const rem = pointers.values().next().value;
+    gesture = {
+      mode: 'one',
+      slotIdx: gSlot,
+      startX: rem.x,
+      startY: rem.y,
+      lastX: rem.x,
+      lastY: rem.y,
+      moved: true
+    };
+    suppressClick = true;
+    return;
+  }
+
+  if(pointers.size === 0){
+    if(gesture && gesture.mode === 'one' && !endedWasMove && state.slots[gSlot]){
+      const now = performance.now();
+      if(
+        lastTap.slotIdx === gSlot &&
+        now - lastTap.time < 300 &&
+        Math.hypot(ev.clientX - lastTap.x, ev.clientY - lastTap.y) < 24
+      ){
+        const slot = state.slots[gSlot];
+        if(slot.zoom > 1.05){
+          slot.zoom = 1;
+          slot.panX = 0;
+          slot.panY = 0;
+          invalidatePrintImg();
+          updateControls();
+          requestRender();
+        }else{
+          zoomSlotAtPoint(gSlot, 2, ev.clientX, ev.clientY);
+        }
+        lastTap.time = 0;
+      }else{
+        lastTap = { time: now, slotIdx: gSlot, x: ev.clientX, y: ev.clientY };
+      }
+    }
+    gesture = null;
+    if(endedWasMove){
+      setTimeout(() => { suppressClick = false; }, 0);
+    }
+  }
+}
+
+sheetGrid.addEventListener('pointerup', handlePointerEnd);
+sheetGrid.addEventListener('pointercancel', handlePointerEnd);
+
+sheetGrid.addEventListener('click', ev => {
+  if(suppressClick){
+    suppressClick = false;
+    return;
+  }
+  const hit = ev.target.closest('.slot-hit');
+  if(!hit) return;
+  const slotIdx = Number(hit.dataset.idx);
+  if(!state.slots[slotIdx]){
+    openMultiPicker(slotIdx);
+  }else if(state.active !== slotIdx){
+    state.active = slotIdx;
+    updateSlotOverlays();
+    updateControls();
+  }
+});
+
+sheetGrid.addEventListener('wheel', ev => {
+  const hit = ev.target.closest('.slot-hit');
+  if(!hit) return;
+  const slotIdx = Number(hit.dataset.idx);
+  const slot = state.slots[slotIdx];
+  if(!slot) return;
+  ev.preventDefault();
+  if(state.active !== slotIdx){
+    state.active = slotIdx;
+    updateSlotOverlays();
+  }
+  const factor = Math.exp(-ev.deltaY * 0.002);
+  zoomSlotAtPoint(slotIdx, slot.zoom * factor, ev.clientX, ev.clientY);
+}, { passive: false });
+
+/* Drag-and-Drop für Desktop */
+sheetGrid.addEventListener('dragover', ev => {
+  ev.preventDefault();
+  const hit = ev.target.closest('.slot-hit');
+  sheetGrid.querySelectorAll('.slot-hit.drag-over').forEach(el => {
+    if(el !== hit) el.classList.remove('drag-over');
+  });
+  if(hit) hit.classList.add('drag-over');
+});
+sheetGrid.addEventListener('dragleave', ev => {
+  const hit = ev.target.closest('.slot-hit');
+  if(hit && !hit.contains(ev.relatedTarget)) hit.classList.remove('drag-over');
+});
+sheetGrid.addEventListener('drop', ev => {
+  ev.preventDefault();
+  sheetGrid.querySelectorAll('.slot-hit.drag-over').forEach(el => el.classList.remove('drag-over'));
+  const hit = ev.target.closest('.slot-hit');
+  const slotIdx = hit ? Number(hit.dataset.idx) : firstEmptySlotIndex();
+  const files = ev.dataTransfer && ev.dataTransfer.files;
+  if(!files || !files.length) return;
+  if(files.length === 1 && state.slots[slotIdx]){
+    state.active = slotIdx;
+    replaceActiveFile(files[0]);
+  }else{
+    assignMultipleFiles(files, slotIdx);
+  }
+});
+document.addEventListener('dragover', ev => ev.preventDefault());
+document.addEventListener('drop', ev => ev.preventDefault());
+
+/* Tastatursteuerung auf fokussiertem Feld */
+sheetGrid.addEventListener('keydown', ev => {
+  const hit = ev.target.closest('.slot-hit');
+  if(!hit) return;
+  const slotIdx = Number(hit.dataset.idx);
+  const slot = state.slots[slotIdx];
+
+  if(!slot){
+    if(ev.key === 'Enter' || ev.key === ' '){
+      ev.preventDefault();
+      openMultiPicker(slotIdx);
+    }
+    return;
+  }
+
+  state.active = slotIdx;
+  const r = getCellRect(slotIdx, dispW, dispH, state.count);
+  let handled = true;
+
+  if(ev.key === 'ArrowLeft') slot.panX -= 0.04;
+  else if(ev.key === 'ArrowRight') slot.panX += 0.04;
+  else if(ev.key === 'ArrowUp') slot.panY -= 0.04;
+  else if(ev.key === 'ArrowDown') slot.panY += 0.04;
+  else if(ev.key === '+' || ev.key === '=') slot.zoom = clamp(slot.zoom + 0.2, MIN_ZOOM, MAX_ZOOM);
+  else if(ev.key === '-') slot.zoom = clamp(slot.zoom - 0.2, MIN_ZOOM, MAX_ZOOM);
+  else if(ev.key === 'r' || ev.key === 'R') slot.rotOffset = ((slot.rotOffset || 0) + 90) % 360;
+  else if(ev.key === 'Delete' || ev.key === 'Backspace'){
+    releaseSlot(slot);
+    state.slots[slotIdx] = null;
+    state.active = null;
+    invalidatePrintImg();
+    syncAllUI();
+    ev.preventDefault();
+    return;
+  }else if(ev.key === 'Escape'){
+    state.active = null;
+    syncAllUI();
+    ev.preventDefault();
+    return;
+  }else{
+    handled = false;
+  }
+
+  if(handled){
+    ev.preventDefault();
+    clampSlotPan(slot, r.w, r.h);
+    invalidatePrintImg();
+    syncAllUI();
+  }
+});
+
+/* Initialisierung */
+updatePrintStyle();
+rebuildSlotGrid();
+layoutSheetFrame();
+syncAllUI();
+
+if('ResizeObserver' in window){
+  new ResizeObserver(layoutSheetFrame).observe(stageEl);
+}else{
+  window.addEventListener('resize', layoutSheetFrame);
+}
+</script>
+</body>
+</html>

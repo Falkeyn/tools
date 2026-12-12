@@ -4,7 +4,7 @@ Verbindliche Leitlinien für alle Aufgaben in `Falkeyn/tools`.
 
 ## 1. Lebendes Regelwerk
 
-- **Feedback dauerhaft sichern:** Jede Korrektur, Priorität und Richtungsvorgabe aus der Zusammenarbeit wird verdichtet und dauerhaft festgehalten:
+- **Wissen erst am Ende sichern:** Während ein neues Tool entsteht oder laufend geändert wird, noch keine Tool-Dokumentation (`<tool-name>/README.md`) schreiben und keine Zwischenstände festschreiben. Erst nach Abschluss und auf ausdrückliche Aufforderung des Nutzers (z. B. `learn` oder „Wissen sichern“) werden Beschreibung, Invarianten und Erkenntnisse dauerhaft festgehalten:
   - Allgemeine Prinzipien → hier in `AGENTS.md`.
   - Tool-spezifische Regeln & Invarianten → in `<tool-name>/README.md`.
 - Jede Aufgabe startet mit dem Lesen dieser Datei und – bei bestehenden Tools – der jeweiligen `<tool-name>/README.md`.
@@ -40,7 +40,8 @@ Verbindliche Leitlinien für alle Aufgaben in `Falkeyn/tools`.
 - **Transparenz bei Auslassungen:** Muss etwas entfernt oder weggelassen werden, in einer Zeile explizit nennen – niemals still auslassen.
 - **1:1-Vorgaben respektieren:** Soll eine Datei unverändert übernommen werden, exakt kopieren und per Hash prüfen.
 
-## 6. Prüfung
+## 6. Arbeitsablauf & Prüfung
 
+- **Artifact-First-Vorschau:** Neue Tools und Änderungen an bestehenden Tools werden immer zuerst als lokales HTML-Artefakt (Vorschau direkt in Antigravity) erstellt bzw. aus der Hauptversion ins Artefakt kopiert, dort bearbeitet und im Preview getestet. Erst nach Freigabe wird das Artefakt in die Hauptversion im Repository (`<tool-name>/index.html`) übernommen.
 - Änderungen im Browser verifizieren (Playwright/Chromium): Light- und Dark-Theme, Viewports ca. 430–1200 px, fehlerfreie Konsole.
 - Tool-spezifische Prüfpunkte aus `<tool-name>/README.md` vor Abschluss abarbeiten.
