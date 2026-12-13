@@ -60,20 +60,85 @@ body{
 /* ---------- 1. Kopfzeile ---------- */
 .topbar{
   flex:none;
-  height:46px;
   display:flex;
+  flex-wrap:wrap;
   align-items:center;
-  gap:8px;
-  padding:0 12px;
+  gap:6px 8px;
+  padding:6px 12px 5px;
   border-bottom:1px solid var(--border);
   background:var(--surface-1);
 }
 .topbar h1{
+  order:1;
   font-size:15px;
   font-weight:650;
   letter-spacing:-0.01em;
   margin:0;
   margin-right:auto;
+  white-space:nowrap;
+}
+.fmt-wrap{
+  order:2;
+  position:relative;
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+  height:34px;
+  padding:0 9px 0 11px;
+  border:1px solid var(--border);
+  border-radius:999px;
+  background:var(--surface-2);
+  color:var(--text-1);
+  font-size:12px;
+  font-weight:500;
+  white-space:nowrap;
+  flex:none;
+  cursor:pointer;
+}
+.fmt-wrap:hover{background:var(--surface-1)}
+.fmt-wrap:focus-within{
+  outline:2px solid var(--accent);
+  outline-offset:1px;
+}
+.fmt-wide{display:none}
+.fmt-chev{opacity:.65; flex:none; display:block}
+#fmtSelect{
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  opacity:0;
+  cursor:pointer;
+  font-size:16px;
+  border:0;
+  margin:0;
+  appearance:none;
+  -webkit-appearance:none;
+}
+#fmtSelect option{
+  background:var(--surface-1);
+  color:var(--text-1);
+}
+#themeBtn{order:3}
+.grid-ctrls{
+  order:4;
+  flex:0 0 100%;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:12px;
+  padding-top:5px;
+  border-top:1px solid var(--border);
+}
+.grid-grp{
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+}
+.grid-lbl{
+  font-size:11px;
+  font-weight:500;
+  color:var(--text-2);
   white-space:nowrap;
 }
 .seg{
@@ -90,7 +155,7 @@ body{
   font-size:12px;
   font-weight:500;
   padding:4px 9px;
-  min-height:28px;
+  min-height:26px;
   border:none;
   border-radius:999px;
   background:transparent;
@@ -168,12 +233,14 @@ body{
   position:absolute;
   background:rgba(0,0,0,0.16);
 }
-.guide.v{left:50%; width:1px; transform:translateX(-0.5px);}
-.guide.v.top{top:0; height:50%;}
-.guide.v.bot{top:50%; height:50%;}
-.guide.h{top:50%; height:1px; transform:translateY(-0.5px);}
-.guide.h.left{left:0; width:50%;}
-.guide.h.right{left:50%; width:50%;}
+.guide.v{
+  width:1px;
+  transform:translateX(-0.5px);
+}
+.guide.h{
+  height:1px;
+  transform:translateY(-0.5px);
+}
 .sheet-grid{
   position:absolute;
   inset:0;
@@ -206,6 +273,12 @@ body{
   color:#b2b2b2;
   pointer-events:none;
   transition:background-color .15s, color .15s;
+}
+.slot-empty-ui svg{
+  width:24px;
+  height:24px;
+  max-width:45%;
+  max-height:45%;
 }
 .slot-hit:not(.empty) .slot-empty-ui{display:none}
 .slot-hit.empty:hover .slot-empty-ui,
@@ -349,9 +422,9 @@ body{
 
 /* ---------- Hinweis-Toast ---------- */
 #toast{
-  position:fixed;
+  position:absolute;
   left:50%;
-  top:calc(env(safe-area-inset-top) + 54px);
+  top:8px;
   transform:translateX(-50%) translateY(-6px);
   background:var(--text-1);
   color:var(--surface-1);
@@ -363,7 +436,7 @@ body{
   opacity:0;
   transition:opacity .18s, transform .18s;
   z-index:50;
-  max-width:90vw;
+  max-width:90%;
   white-space:nowrap;
   overflow:hidden;
   text-overflow:ellipsis;
@@ -377,14 +450,34 @@ body{
 .lbl{display:none}
 @media (min-width:520px){
   .lbl{display:inline}
-  .topbar{padding:0 18px; gap:10px}
+}
+@media (min-width:780px){
+  .topbar{
+    flex-wrap:nowrap;
+    height:46px;
+    padding:0 16px;
+    gap:10px;
+  }
   .topbar h1{font-size:16px}
-  .seg button{padding:4px 11px}
+  .grid-ctrls{
+    order:3;
+    flex:none;
+    padding-top:0;
+    border-top:0;
+    gap:10px;
+  }
+  #themeBtn{order:4}
+}
+@media (min-width:900px){
+  .fmt-short{display:none;}
+  .fmt-wide{display:inline;}
 }
 @media (max-width:380px){
-  .topbar{gap:5px; padding:0 8px}
+  .topbar{gap:5px 6px; padding:5px 8px}
   .topbar h1{font-size:14px}
-  .seg button{font-size:11px; padding:4px 7px}
+  .fmt-wrap{height:30px; padding:0 7px 0 9px; font-size:11px; gap:3px}
+  .grid-ctrls{gap:8px; padding-top:4px}
+  .seg button{font-size:11px; padding:3px 6px; min-height:24px}
   .iconbtn{min-width:30px; height:30px; padding:0 6px}
   .btn{font-size:12.5px; padding:0 10px}
 }
@@ -427,14 +520,38 @@ body{
   <header class="topbar">
     <h1>Fotobogen</h1>
 
-    <div class="seg" role="group" aria-label="Papierformat">
-      <button type="button" data-fmt="10x15" aria-pressed="true">10×15</button>
-      <button type="button" data-fmt="10x14.8" aria-pressed="false">10×14,8</button>
+    <div class="fmt-wrap" title="Papierformat wählen">
+      <span class="fmt-short" id="fmtShort">10×15 cm</span>
+      <span class="fmt-wide" id="fmtWide">10×15 cm · 4×6″ · KG</span>
+      <svg class="fmt-chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M6 9l6 6 6-6"/>
+      </svg>
+      <select id="fmtSelect" aria-label="Papierformat">
+        <option value="10x15" selected>10×15 cm · 4×6″ · 4R · KG (100×150 mm)</option>
+        <option value="10x14.8">10×14,8 cm · Postkarte · Hagaki · P (100×148 mm)</option>
+      </select>
     </div>
 
-    <div class="seg" role="group" aria-label="Fotos pro Blatt">
-      <button type="button" data-count="2" aria-pressed="false">2</button>
-      <button type="button" data-count="4" aria-pressed="true">4</button>
+    <div class="grid-ctrls">
+      <div class="grid-grp">
+        <span class="grid-lbl">Spalten</span>
+        <div class="seg" role="group" aria-label="Spalten">
+          <button type="button" data-cols="1" aria-pressed="false">1</button>
+          <button type="button" data-cols="2" aria-pressed="true">2</button>
+          <button type="button" data-cols="3" aria-pressed="false">3</button>
+          <button type="button" data-cols="4" aria-pressed="false">4</button>
+        </div>
+      </div>
+
+      <div class="grid-grp">
+        <span class="grid-lbl">Zeilen</span>
+        <div class="seg" role="group" aria-label="Zeilen">
+          <button type="button" data-rows="1" aria-pressed="false">1</button>
+          <button type="button" data-rows="2" aria-pressed="true">2</button>
+          <button type="button" data-rows="3" aria-pressed="false">3</button>
+          <button type="button" data-rows="4" aria-pressed="false">4</button>
+        </div>
+      </div>
     </div>
 
     <button type="button" class="iconbtn" id="themeBtn" aria-label="Darstellung wechseln" title="Hell / Dunkel">
@@ -447,14 +564,10 @@ body{
   <main class="stage" id="stage">
     <div class="sheet-frame" id="sheetFrame">
       <canvas id="sheetCanvas"></canvas>
-      <div class="sheet-guides" id="sheetGuides" aria-hidden="true">
-        <span class="guide v top" id="gVTop"></span>
-        <span class="guide v bot" id="gVBot"></span>
-        <span class="guide h left" id="gHLeft"></span>
-        <span class="guide h right" id="gHRight"></span>
-      </div>
+      <div class="sheet-guides" id="sheetGuides" aria-hidden="true"></div>
       <div class="sheet-grid" id="sheetGrid"></div>
     </div>
+    <div id="toast" role="status" aria-live="polite"></div>
   </main>
 
   <section class="slotbar" aria-label="Bildbearbeitung">
@@ -532,8 +645,6 @@ body{
   <img id="printImg" alt="">
 </div>
 
-<div id="toast" role="status" aria-live="polite"></div>
-
 <input type="file" id="fileMulti" accept="image/*" multiple hidden>
 <input type="file" id="fileSingle" accept="image/*" hidden>
 
@@ -542,12 +653,16 @@ body{
    1. Formate, Layout-Konstanten & Zustand
    ============================================================ */
 const FORMATS = {
-  '10x15':   { label: '10×15',   mmW: 100, mmH: 150, pxW: 1800, pxH: 2700, pxPerCm: 180, slug: '10x15' },
-  '10x14.8': { label: '10×14,8', mmW: 100, mmH: 148, pxW: 1800, pxH: 2664, pxPerCm: 180, slug: '10x14-8' }
-};
-const LAYOUTS = {
-  2: { cols: 1, rows: 2 },
-  4: { cols: 2, rows: 2 }
+  '10x15': {
+    label: '10×15 cm',
+    wideLabel: '10×15 cm · 4×6″ · KG',
+    mmW: 100, mmH: 150, pxW: 1800, pxH: 2700, pxPerCm: 180, slug: '10x15'
+  },
+  '10x14.8': {
+    label: '10×14,8 cm',
+    wideLabel: '10×14,8 cm · Postkarte · Hagaki',
+    mmW: 100, mmH: 148, pxW: 1800, pxH: 2664, pxPerCm: 180, slug: '10x14-8'
+  }
 };
 const PREVIEW_MAX_DIM = 1200;
 const MIN_ZOOM = 1;
@@ -555,22 +670,27 @@ const MAX_ZOOM = 5;
 
 const state = {
   format: '10x15',
-  count: 4,
+  cols: 2,
+  rows: 2,
   active: null,
-  /* Alle 4 Slots bleiben beim Umschalten zwischen 4 und 2 erhalten */
-  slots: [null, null, null, null]
+  /* Bis zu 16 Slots (4×4) bleiben beim Wechsel von Spalten/Zeilen erhalten */
+  slots: Array(16).fill(null)
 };
+
+function slotCount(){
+  return state.cols * state.rows;
+}
 
 const stageEl = document.getElementById('stage');
 const sheetFrame = document.getElementById('sheetFrame');
 const sheetCanvas = document.getElementById('sheetCanvas');
-const gVTop = document.getElementById('gVTop');
-const gVBot = document.getElementById('gVBot');
-const gHLeft = document.getElementById('gHLeft');
-const gHRight = document.getElementById('gHRight');
+const sheetGuides = document.getElementById('sheetGuides');
 const sheetGrid = document.getElementById('sheetGrid');
 const printPageStyle = document.getElementById('printPageStyle');
 const printImg = document.getElementById('printImg');
+const fmtSelect = document.getElementById('fmtSelect');
+const fmtShort = document.getElementById('fmtShort');
+const fmtWide = document.getElementById('fmtWide');
 const fileMulti = document.getElementById('fileMulti');
 const fileSingle = document.getElementById('fileSingle');
 const addAnyBtn = document.getElementById('addAnyBtn');
@@ -603,9 +723,8 @@ function clamp(v, lo, hi){
   return v < lo ? lo : (v > hi ? hi : v);
 }
 
-/* Exakte ganzzahlige Zellkoordinaten ohne Spalten oder Ränder */
-function getCellRect(index, totalW, totalH, count){
-  const { cols, rows } = LAYOUTS[count];
+/* Exakte ganzzahlige Zellkoordinaten ohne Spaltenabstand oder Ränder */
+function getCellRect(index, totalW, totalH, cols, rows){
   const col = index % cols;
   const row = Math.floor(index / cols);
   const x = Math.round(col * totalW / cols);
@@ -615,20 +734,28 @@ function getCellRect(index, totalW, totalH, count){
   return { x, y, w: x2 - x, h: y2 - y };
 }
 
-/* Automatische Orientierung: Bild passt sich dem Zellenformat an */
-function getBaseRot(slot, cellW, cellH){
+/* Kanonische Zellenmaße aus dem Druckformat (identisch für Vorschau & Export) */
+function getCanonicalCellSize(){
+  const f = FORMATS[state.format];
+  return { w: f.pxW / state.cols, h: f.pxH / state.rows };
+}
+
+/* Automatische Orientierung: Foto dreht sich passend zur Hoch-/Querformat-Zelle */
+function getBaseRot(slot){
   if(!slot || slot.natW === slot.natH) return 0;
+  const { w, h } = getCanonicalCellSize();
+  if(w === h) return 0; /* Quadratisches Feld (2×3 auf 10×15): keine unnötige Drehung */
   const imgLand = slot.natW > slot.natH;
-  const cellLand = cellW > cellH;
+  const cellLand = w > h;
   return imgLand !== cellLand ? 90 : 0;
 }
 
-function getEffectiveRot(slot, cellW, cellH){
-  return (getBaseRot(slot, cellW, cellH) + (slot.rotOffset || 0)) % 360;
+function getEffectiveRot(slot){
+  return (getBaseRot(slot) + (slot.rotOffset || 0)) % 360;
 }
 
 function getPanBounds(slot, cellW, cellH){
-  const rot = getEffectiveRot(slot, cellW, cellH);
+  const rot = getEffectiveRot(slot);
   const swapped = (rot % 180) !== 0;
   const effW = swapped ? slot.natH : slot.natW;
   const effH = swapped ? slot.natW : slot.natH;
@@ -674,9 +801,9 @@ function drawSlot(ctx, source, slot, rect){
 
 function renderSheetCanvas(){
   renderQueued = false;
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  const cw = Math.max(1, Math.round(dispW * dpr));
-  const ch = Math.max(1, Math.round(dispH * dpr));
+  const dpr = (window.devicePixelRatio || 1) > 1 ? 2 : 1;
+  const cw = Math.max(12, dispW * dpr);
+  const ch = Math.max(12, dispH * dpr);
   if(sheetCanvas.width !== cw || sheetCanvas.height !== ch){
     sheetCanvas.width = cw;
     sheetCanvas.height = ch;
@@ -685,10 +812,11 @@ function renderSheetCanvas(){
   ctx.fillStyle = '#ffffff';
   ctx.fillRect(0, 0, cw, ch);
 
-  for(let i = 0; i < state.count; i++){
+  const total = slotCount();
+  for(let i = 0; i < total; i++){
     const slot = state.slots[i];
     if(!slot) continue;
-    const rect = getCellRect(i, cw, ch, state.count);
+    const rect = getCellRect(i, cw, ch, state.cols, state.rows);
     const src = slot.preview || slot.img;
     drawSlot(ctx, src, slot, rect);
   }
@@ -768,12 +896,13 @@ async function assignMultipleFiles(files, startIndex){
     showToast('Bitte eine Bilddatei auswählen');
     return;
   }
+  const total = slotCount();
   const order = [];
-  for(let k = 0; k < state.count; k++){
-    const idx = (startIndex + k) % state.count;
+  for(let k = 0; k < total; k++){
+    const idx = (startIndex + k) % total;
     if(!state.slots[idx]) order.push(idx);
   }
-  if(!order.length) order.push(startIndex % state.count);
+  if(!order.length) order.push(startIndex % total);
 
   const countToLoad = Math.min(imgFiles.length, order.length);
   let loadedCount = 0;
@@ -831,13 +960,14 @@ async function replaceActiveFile(file){
    4. UI-Synchronisierung, Stage-Layout & Druck/Export
    ============================================================ */
 function activeFilledCount(){
+  const total = slotCount();
   let n = 0;
-  for(let i = 0; i < state.count; i++) if(state.slots[i]) n++;
+  for(let i = 0; i < total; i++) if(state.slots[i]) n++;
   return n;
 }
 
 function freeSlotCount(){
-  return Math.max(0, state.count - activeFilledCount());
+  return Math.max(0, slotCount() - activeFilledCount());
 }
 
 function syncPickerMultiplicity(){
@@ -876,26 +1006,67 @@ function layoutSheetFrame(){
   const f = FORMATS[state.format];
   const ratio = f.mmW / f.mmH;
 
-  let w = availW;
-  let h = w / ratio;
-  if(h > availH){
-    h = availH;
-    w = h * ratio;
+  let h = availH;
+  let w = h * ratio;
+  if(w > availW){
+    w = availW;
+    h = w / ratio;
   }
-  dispW = Math.max(40, Math.round(w));
-  dispH = Math.max(40, Math.round(h));
+  /* Exaktes Einrasten: Breite & Höhe durch 12 teilbar für 1, 2, 3 und 4 Spalten/Zeilen */
+  const maxW12 = Math.max(48, Math.floor(availW / 12) * 12);
+  const maxH12 = Math.max(48, Math.floor(h / 12) * 12);
+  let bestW = maxW12, bestH = maxH12, bestErr = Infinity;
+  for(let k = 0; k < 3; k++){
+    const ch = maxH12 - k * 12;
+    if(ch < 48) break;
+    const cw = Math.max(48, Math.min(maxW12, Math.round((ch * ratio) / 12) * 12));
+    const err = Math.abs(cw / ch - ratio);
+    if(err < bestErr){ bestErr = err; bestW = cw; bestH = ch; }
+  }
+  dispW = bestW;
+  dispH = bestH;
   sheetFrame.style.width = dispW + 'px';
   sheetFrame.style.height = dispH + 'px';
   renderSheetCanvas();
 }
 
+function rebuildGuides(){
+  sheetGuides.innerHTML = '';
+  const { cols, rows } = state;
+  for(let c = 1; c < cols; c++){
+    for(let r = 0; r < rows; r++){
+      const el = document.createElement('span');
+      el.className = 'guide v';
+      el.dataset.a = String(r * cols + c - 1);
+      el.dataset.b = String(r * cols + c);
+      el.style.left = (c * 100 / cols) + '%';
+      el.style.top = (r * 100 / rows) + '%';
+      el.style.height = (100 / rows) + '%';
+      sheetGuides.appendChild(el);
+    }
+  }
+  for(let r = 1; r < rows; r++){
+    for(let c = 0; c < cols; c++){
+      const el = document.createElement('span');
+      el.className = 'guide h';
+      el.dataset.a = String((r - 1) * cols + c);
+      el.dataset.b = String(r * cols + c);
+      el.style.top = (r * 100 / rows) + '%';
+      el.style.left = (c * 100 / cols) + '%';
+      el.style.width = (100 / cols) + '%';
+      sheetGuides.appendChild(el);
+    }
+  }
+}
+
 function rebuildSlotGrid(){
-  const { cols, rows } = LAYOUTS[state.count];
+  const { cols, rows } = state;
+  const total = slotCount();
   sheetGrid.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
   sheetGrid.style.gridTemplateRows = `repeat(${rows}, 1fr)`;
   sheetGrid.innerHTML = '';
 
-  for(let i = 0; i < state.count; i++){
+  for(let i = 0; i < total; i++){
     const hit = document.createElement('div');
     hit.className = 'slot-hit';
     hit.dataset.idx = String(i);
@@ -905,27 +1076,23 @@ function rebuildSlotGrid(){
     const emptyUi = document.createElement('div');
     emptyUi.className = 'slot-empty-ui';
     emptyUi.innerHTML =
-      '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">' +
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">' +
       '<path d="M12 5v14M5 12h14"/>' +
       '</svg>';
     hit.appendChild(emptyUi);
     sheetGrid.appendChild(hit);
   }
+  rebuildGuides();
 }
 
 /* Trennlinien nur zwischen Feldern anzeigen, solange mindestens ein angrenzendes Feld leer ist */
 function updateGuides(){
-  if(state.count === 4){
-    gVTop.hidden = Boolean(state.slots[0] && state.slots[1]);
-    gVBot.hidden = Boolean(state.slots[2] && state.slots[3]);
-    gHLeft.hidden = Boolean(state.slots[0] && state.slots[2]);
-    gHRight.hidden = Boolean(state.slots[1] && state.slots[3]);
-  }else{
-    gVTop.hidden = true;
-    gVBot.hidden = true;
-    const hideH = Boolean(state.slots[0] && state.slots[1]);
-    gHLeft.hidden = hideH;
-    gHRight.hidden = hideH;
+  const guides = sheetGuides.children;
+  for(let i = 0; i < guides.length; i++){
+    const g = guides[i];
+    const a = Number(g.dataset.a);
+    const b = Number(g.dataset.b);
+    g.hidden = Boolean(state.slots[a] && state.slots[b]);
   }
 }
 
@@ -949,15 +1116,21 @@ function updateSlotOverlays(){
 }
 
 function updateControls(){
-  if(state.active !== null && (state.active >= state.count || !state.slots[state.active])){
+  const total = slotCount();
+  if(state.active !== null && (state.active >= total || !state.slots[state.active])){
     state.active = null;
   }
 
-  document.querySelectorAll('[data-fmt]').forEach(btn => {
-    btn.setAttribute('aria-pressed', btn.dataset.fmt === state.format ? 'true' : 'false');
+  const fmt = FORMATS[state.format];
+  fmtSelect.value = state.format;
+  fmtShort.textContent = fmt.label;
+  fmtWide.textContent = fmt.wideLabel;
+
+  document.querySelectorAll('[data-cols]').forEach(btn => {
+    btn.setAttribute('aria-pressed', Number(btn.dataset.cols) === state.cols ? 'true' : 'false');
   });
-  document.querySelectorAll('[data-count]').forEach(btn => {
-    btn.setAttribute('aria-pressed', Number(btn.dataset.count) === state.count ? 'true' : 'false');
+  document.querySelectorAll('[data-rows]').forEach(btn => {
+    btn.setAttribute('aria-pressed', Number(btn.dataset.rows) === state.rows ? 'true' : 'false');
   });
 
   const filled = activeFilledCount();
@@ -979,7 +1152,7 @@ function updateControls(){
     slotIdle.hidden = false;
     if(filled === 0){
       addAnyBtn.hidden = false;
-      addAnyBtn.querySelector('span').textContent = `Bis zu ${free} Fotos wählen`;
+      addAnyBtn.querySelector('span').textContent = free === 1 ? '1 Foto wählen' : `Bis zu ${free} Fotos wählen`;
       idleHint.hidden = true;
     }else if(free > 1){
       addAnyBtn.hidden = false;
@@ -1041,7 +1214,7 @@ async function patchJpegDensity(blob, pxPerCm){
 
 function getExportFilename(){
   const f = FORMATS[state.format];
-  return `fotobogen-${f.slug}-${state.count}.jpg`;
+  return `fotobogen-${f.slug}-${state.cols}x${state.rows}.jpg`;
 }
 
 async function buildExportBlob(){
@@ -1053,10 +1226,11 @@ async function buildExportBlob(){
   ctx.fillStyle = '#ffffff';
   ctx.fillRect(0, 0, f.pxW, f.pxH);
 
-  for(let i = 0; i < state.count; i++){
+  const total = slotCount();
+  for(let i = 0; i < total; i++){
     const slot = state.slots[i];
     if(!slot) continue;
-    const rect = getCellRect(i, f.pxW, f.pxH, state.count);
+    const rect = getCellRect(i, f.pxW, f.pxH, state.cols, state.rows);
     drawSlot(ctx, slot.img, slot, rect);
   }
 
@@ -1142,7 +1316,8 @@ async function doPrint(){
    5. Gesten, Tastatur & Ereignisse
    ============================================================ */
 function firstEmptySlotIndex(){
-  for(let i = 0; i < state.count; i++){
+  const total = slotCount();
+  for(let i = 0; i < total; i++){
     if(!state.slots[i]) return i;
   }
   return 0;
@@ -1161,26 +1336,30 @@ function applyFormat(fmt){
   updatePrintStyle();
   invalidatePrintImg();
   layoutSheetFrame();
-  for(let i = 0; i < state.count; i++){
+  const total = slotCount();
+  for(let i = 0; i < total; i++){
     if(state.slots[i]){
-      const r = getCellRect(i, dispW, dispH, state.count);
+      const r = getCellRect(i, dispW, dispH, state.cols, state.rows);
       clampSlotPan(state.slots[i], r.w, r.h);
     }
   }
   syncAllUI();
 }
 
-function applyCount(count){
-  if(!LAYOUTS[count] || state.count === count) return;
-  state.count = count;
-  if(state.active !== null && state.active >= count){
+function applyGrid(cols, rows){
+  if(cols < 1 || cols > 4 || rows < 1 || rows > 4) return;
+  if(state.cols === cols && state.rows === rows) return;
+  state.cols = cols;
+  state.rows = rows;
+  const total = slotCount();
+  if(state.active !== null && state.active >= total){
     state.active = null;
   }
   invalidatePrintImg();
   rebuildSlotGrid();
-  for(let i = 0; i < state.count; i++){
+  for(let i = 0; i < total; i++){
     if(state.slots[i]){
-      const r = getCellRect(i, dispW, dispH, state.count);
+      const r = getCellRect(i, dispW, dispH, state.cols, state.rows);
       clampSlotPan(state.slots[i], r.w, r.h);
     }
   }
@@ -1196,11 +1375,12 @@ themeBtn.onclick = () => {
   document.documentElement.setAttribute('data-theme', isDark() ? 'light' : 'dark');
 };
 
-document.querySelectorAll('[data-fmt]').forEach(btn => {
-  btn.addEventListener('click', () => applyFormat(btn.dataset.fmt));
+fmtSelect.addEventListener('change', () => applyFormat(fmtSelect.value));
+document.querySelectorAll('[data-cols]').forEach(btn => {
+  btn.addEventListener('click', () => applyGrid(Number(btn.dataset.cols), state.rows));
 });
-document.querySelectorAll('[data-count]').forEach(btn => {
-  btn.addEventListener('click', () => applyCount(Number(btn.dataset.count)));
+document.querySelectorAll('[data-rows]').forEach(btn => {
+  btn.addEventListener('click', () => applyGrid(state.cols, Number(btn.dataset.rows)));
 });
 
 addAnyBtn.addEventListener('click', () => openMultiPicker(firstEmptySlotIndex()));
@@ -1225,7 +1405,7 @@ zoomRange.addEventListener('input', () => {
   if(state.active === null) return;
   const slot = state.slots[state.active];
   if(!slot) return;
-  const r = getCellRect(state.active, dispW, dispH, state.count);
+  const r = getCellRect(state.active, dispW, dispH, state.cols, state.rows);
   slot.zoom = parseFloat(zoomRange.value) || 1;
   clampSlotPan(slot, r.w, r.h);
   zoomReset.textContent = slot.zoom.toFixed(1).replace('.', ',') + '×';
@@ -1250,7 +1430,7 @@ rotateBtn.addEventListener('click', () => {
   const slot = state.slots[state.active];
   if(!slot) return;
   slot.rotOffset = ((slot.rotOffset || 0) + 90) % 360;
-  const r = getCellRect(state.active, dispW, dispH, state.count);
+  const r = getCellRect(state.active, dispW, dispH, state.cols, state.rows);
   clampSlotPan(slot, r.w, r.h);
   invalidatePrintImg();
   updateControls();
@@ -1299,7 +1479,7 @@ function getTwoPointers(){
 
 function getSlotClientCenter(slotIdx){
   const frameRect = sheetFrame.getBoundingClientRect();
-  const r = getCellRect(slotIdx, dispW, dispH, state.count);
+  const r = getCellRect(slotIdx, dispW, dispH, state.cols, state.rows);
   return {
     cx: frameRect.left + r.x + r.w / 2,
     cy: frameRect.top + r.y + r.h / 2,
@@ -1385,7 +1565,7 @@ sheetGrid.addEventListener('pointermove', ev => {
       suppressClick = true;
     }
     if(gesture.moved){
-      const r = getCellRect(gesture.slotIdx, dispW, dispH, state.count);
+      const r = getCellRect(gesture.slotIdx, dispW, dispH, state.cols, state.rows);
       slot.panX += dx / r.w;
       slot.panY += dy / r.h;
       clampSlotPan(slot, r.w, r.h);
@@ -1547,7 +1727,7 @@ sheetGrid.addEventListener('keydown', ev => {
   }
 
   state.active = slotIdx;
-  const r = getCellRect(slotIdx, dispW, dispH, state.count);
+  const r = getCellRect(slotIdx, dispW, dispH, state.cols, state.rows);
   let handled = true;
 
   if(ev.key === 'ArrowLeft') slot.panX -= 0.04;
